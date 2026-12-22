@@ -28,6 +28,14 @@ public class OtpVerification {
     private Instant expiresAt;
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
+    @Column(name = "consumed_at")
+    private Instant consumedAt;
+    @Column(name = "invalidated_at")
+    private Instant invalidatedAt;
+    public Instant getConsumedAt() { return consumedAt; }
+    public void setConsumedAt(Instant v) { this.consumedAt = v; }
+    public Instant getInvalidatedAt() { return invalidatedAt; }
+    public void setInvalidatedAt(Instant v) { this.invalidatedAt = v; }
 
     public Long getId() { return id; }
     public Long getUserId() { return userId; }
@@ -49,4 +57,5 @@ public class OtpVerification {
     public Instant getExpiresAt() { return expiresAt; }
     public void setExpiresAt(Instant v) { this.expiresAt = v; }
     public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant v) { this.createdAt = v; }
 }

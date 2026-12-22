@@ -67,14 +67,28 @@ app:
     mobile-window-zone: Asia/Kolkata
     mobile-window-start-hour: 10
     mobile-window-end-hour: 13
+    otp-length: ${OTP_LENGTH:6}
+    otp-max-per-hour: ${OTP_MAX_PER_HOUR:5}
+    otp-max-per-hour-per-account: ${OTP_MAX_PER_HOUR_PER_ACCOUNT:10}
+    otp-pepper: ${OTP_PEPPER:}
   razorpay:
     key-id: ${RAZORPAY_KEY_ID:}
     key-secret: ${RAZORPAY_KEY_SECRET:}
     webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
     resume-export-price-paise: ${RESUME_EXPORT_PRICE_PAISE:5000}
+    mode: ${RAZORPAY_MODE:}
+    order-reuse-minutes: ${RAZORPAY_ORDER_REUSE_MINUTES:15}
+    subscription-days: ${SUBSCRIPTION_DAYS:30}
   mail:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:no-reply@internconnect.local}
+    from-name: ${MAIL_FROM_NAME:InternConnect}
+    reply-to: ${MAIL_REPLY_TO:}
+    provider: ${MAIL_PROVIDER:}
+    resend-api-key: ${RESEND_API_KEY:}
+    max-attempts: ${MAIL_MAX_ATTEMPTS:3}
+    allow-unsent-otp: ${MAIL_ALLOW_UNSENT_OTP:false}
+    app-url: ${APP_PUBLIC_URL:http://localhost:3000}
   storage:
     upload-dir: ${UPLOAD_DIR:./uploads}
   public-space:
