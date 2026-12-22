@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Public Space — InternConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/pages.css" />
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <div class="page-heading-bar">
+      <div class="container">
+        <h1 style="font-size:1.45rem">Public Space</h1>
+        <p class="text-sm text-muted">Student community feed with configurable connection-based daily posting limits.</p>
+      </div>
+    </div>
+
+    <div class="container social-layout">
+      <section class="flex-col gap-4">
+        <!-- Quota banner loaded from backend -->
+        <div class="alert alert-info" id="quota-banner">Sign in to check your daily posting quota and share updates with connections.</div>
+
+        <!-- Post Composer -->
+        <div class="card">
+          <form id="post-form" class="flex-col gap-3">
+            <label class="sr-only" for="post-content">Share a project, question, or milestone</label>
+            <textarea id="post-content" class="form-control" placeholder="Share a project update, interview tip, or career question..." required></textarea>
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <select id="post-visibility" class="form-control" style="width:auto;height:34px">
+                  <option value="PUBLIC">Public</option>
+                  <option value="CONNECTIONS_ONLY">Connections only</option>
+                </select>
+                <label class="btn btn-secondary btn-sm" for="post-media" style="cursor:pointer">Attach Image/Video</label>
+                <input id="post-media" type="file" accept="image/*,video/*" class="sr-only" />
+                <span class="text-xs text-muted" id="post-media-name"></span>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Publish Post</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="feed-list" class="flex-col gap-3">
+          <div class="card skeleton" style="height:160px"></div>
+        </div>
+        <div id="feed-pagination" class="pagination"></div>
+      </section>
+
+      <aside class="flex-col gap-4">
+        <div class="card card-compact">
+          <h4 class="mb-2">Find Students</h4>
+          <form id="student-search-form" class="flex gap-2 mb-3">
+            <input id="student-search-q" class="form-control" style="height:34px" placeholder="Search name or skill" />
+            <button type="submit" class="btn btn-outline btn-sm">Search</button>
+          </form>
+          <div id="student-search-results" class="flex-col gap-2 text-sm text-muted">Search to connect with peers.</div>
+        </div>
+
+        <div class="card card-compact">
+          <h4 class="mb-2">Pending Requests</h4>
+          <div id="pending-requests" class="flex-col gap-2 text-sm text-muted">Sign in to view requests.</div>
+        </div>
+
+        <div class="card card-compact">
+          <h4 class="mb-2">My Connections</h4>
+          <div id="my-connections" class="flex-col gap-2 text-sm text-muted">Sign in to view connections.</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/i18n.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script>
+    IC_UI.init('public-space');
+    let feedPage = 0;
+
+    document.getElementById('post-media').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      document.getElementById('post-media-name').textContent = f ? f.name : '';
+    });
+
+    async function loadQuota() {
+      const el = document.getElementById('quota-banner');
+      if (!IC_API.isAuthenticated()) return;
+      try {
+        const q = await IC_API.get('/public-space/quota');
+        const lim = q.dailyLimit === null || q.dailyLimit < 0 ? 'Unlimited' : `${q.dailyLimit}/day`;
+        el.textContent = `Connections: ${q.connectionCount} · Posting quota: ${q.postsToday}/${lim} used today.`;
+      } catch (err) {
+        el.textContent = err.message;
+      }
+    }
+
+    async function loadFeed() {
+      const el = document.getElementById('feed-list');
+      try {
+        const res = await IC_API.get('/public-space/posts', { page: feedPage, size: 10 });
+        const items = res.content || [];
+        renderFeedPagination(res);
+        if (!items.length) {
+          el.innerHTML = `<div class="state-box"><h3>No posts yet</h3><p>Be the first student to share an update once connected.</p></div>`;
+          return;
+        }
+        el.innerHTML = items.map((p) => `
+          <article class="post-card" data-post-id="${p.id}">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <div class="avatar">${IC_UI.escapeHtml(IC_UI.initials(p.authorName))}</div>
+                <div>
+                  <div class="font-semibold text-sm">${IC_UI.escapeHtml(p.authorName)}</div>
+                  <div class="text-xs text-muted">${IC_UI.escapeHtml(IC_UI.formatDate(p.createdAt))} &middot; ${IC_UI.prettyEnum(p.visibility)}</div>
+                </div>
+              </div>
+              <span class="flex items-center gap-1">
+                ${Number(IC_API.getUser()?.id) === Number(p.authorId) ? `<button type="button" class="btn btn-ghost btn-sm" data-edit-post="${p.id}">Edit</button><button type="button" class="btn btn-ghost btn-sm" data-delete-post="${p.id}">Delete</button>` : ''}
+                <button type="button" class="btn btn-ghost btn-sm" data-report-post="${p.id}" title="Report post">${IC_ICONS.svg('flag', 14)}</button>
+              </span>
+            </div>
+            <p style="white-space:pre-line">${IC_UI.escapeHtml(p.content)}</p>
+            ${(p.media && p.media.length) ? `<div class="post-media-grid">${p.media.map((m) => m.mediaType === 'VIDEO' ? `<video controls src="${IC_UI.escapeHtml(m.url)}"></video>` : `<img src="${IC_UI.escapeHtml(m.url)}" alt="Post attachment" />`).join('')}</div>` : ''}
+            <div class="flex items-center gap-3 pt-2" style="border-top:1px solid var(--ic-border)">
+              <button type="button" class="btn btn-ghost btn-sm" data-like="${p.id}">${IC_ICONS.svg('heart', 14)} ${p.likeCount ?? 0} ${p.likedByMe ? 'Liked' : 'Like'}</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-comment-toggle="${p.id}">${IC_ICONS.svg('messageSquare', 14)} ${p.commentCount ?? 0} Comments</button>
+            </div>
+            <div class="hidden" id="comments-${p.id}"></div>
+          </article>
+        `).join('');
+
+        el.querySelectorAll('[data-like]').forEach((b) => b.addEventListener('click', async () => {
+          try { await IC_API.post(`/public-space/posts/${b.dataset.like}/like`, {}); loadFeed(); }
+          catch (err) { IC_UI.toast(err.message, 'error'); }
+        }));
+        el.querySelectorAll('[data-edit-post]').forEach((b) => b.addEventListener('click', async () => {
+          const article = b.closest('[data-post-id]');
+          const paragraph = article?.querySelector('p');
+          const updated = window.prompt('Edit your post', paragraph?.textContent || '');
+          if (updated === null || !updated.trim()) return;
+          try {
+            await IC_API.put(`/public-space/posts/${b.dataset.editPost}`, { content: updated.trim() });
+            IC_UI.toast('Post updated.', 'success');
+            loadFeed();
+          } catch (err) { IC_UI.toast(err.message, 'error'); }
+        }));
+        el.querySelectorAll('[data-delete-post]').forEach((b) => b.addEventListener('click', async () => {
+          if (!window.confirm('Delete this post? This cannot be undone.')) return;
+          try {
+            await IC_API.del(`/public-space/posts/${b.dataset.deletePost}`);
+            IC_UI.toast('Post deleted.', 'success');
+            loadFeed();
+            loadQuota();
+          } catch (err) { IC_UI.toast(err.message, 'error'); }
+        }));
+        el.querySelectorAll('[data-report-post]').forEach((b) => b.addEventListener('click', () => {
+          const modal = IC_UI.openModal({
+            title: 'Report Post',
+            bodyHtml: `<div class="form-group"><label class="form-label">Reason</label><textarea id="rep-reason" class="form-control" required placeholder="Describe why this post violates community rules"></textarea></div>`,
+            footerHtml: `<button class="btn btn-danger btn-sm" id="rep-send">Submit Report</button>`
+          });
+          modal.el.querySelector('#rep-send').addEventListener('click', async () => {
+            try {
+              await IC_API.post('/reports', { targetType: 'POST', targetId: Number(b.dataset.reportPost), reason: modal.el.querySelector('#rep-reason').value.trim() });
+              IC_UI.toast('Report submitted for moderation.', 'success');
+              modal.close();
+            } catch (err) { IC_UI.toast(err.message, 'error'); }
+          });
+        }));
+        el.querySelectorAll('[data-comment-toggle]').forEach((b) => b.addEventListener('click', () => toggleComments(b.dataset.commentToggle)));
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
+        el.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    function renderFeedPagination(page) {
+      const el = document.getElementById('feed-pagination');
+      const current = Number(page.number ?? feedPage);
+      const total = Number(page.totalPages ?? 1);
+      el.innerHTML = total > 1 ? `
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" class="btn btn-outline btn-sm" id="feed-prev" ${current <= 0 ? 'disabled' : ''}>Previous</button>
+          <span class="text-xs text-muted">Page ${current + 1} of ${total}</span>
+          <button type="button" class="btn btn-outline btn-sm" id="feed-next" ${current >= total - 1 ? 'disabled' : ''}>Next</button>
+        </div>` : '';
+      document.getElementById('feed-prev')?.addEventListener('click', () => {
+        if (feedPage > 0) { feedPage -= 1; loadFeed(); }
+      });
+      document.getElementById('feed-next')?.addEventListener('click', () => {
+        if (feedPage + 1 < total) { feedPage += 1; loadFeed(); }
+      });
+    }
+
+    async function toggleComments(postId) {
+      const box = document.getElementById(`comments-${postId}`);
+      if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden');
+      try {
+        const comments = await IC_API.get(`/public-space/posts/${postId}/comments`);
+        box.innerHTML = `
+          <div class="flex-col gap-2 mb-2">
+            ${(comments || []).map((c) => `
+              <div class="comment-item" style="${c.parentCommentId ? 'margin-left:22px' : ''}">
+                <div class="text-xs font-semibold">${IC_UI.escapeHtml(c.authorName)}</div>
+                <div class="text-sm">${IC_UI.escapeHtml(c.content)}</div>
+                <button type="button" class="btn btn-ghost btn-sm" data-reply-comment="${c.id}">Reply</button>
+              </div>
+            `).join('') || '<div class="text-xs text-muted">No comments yet.</div>'}
+          </div>
+          <form class="flex gap-2" data-add-comment="${postId}">
+            <input class="form-control" style="height:32px" placeholder="Write a comment..." required />
+            <button class="btn btn-primary btn-sm" type="submit">Reply</button>
+          </form>
+        `;
+        box.querySelectorAll('[data-reply-comment]').forEach((button) => button.addEventListener('click', () => {
+          const form = box.querySelector('[data-add-comment]');
+          form.dataset.parentCommentId = button.dataset.replyComment;
+          form.querySelector('input').focus();
+          form.querySelector('input').placeholder = 'Write a reply...';
+        }));
+        box.querySelector('[data-add-comment]').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const input = e.target.querySelector('input');
+          try {
+            const parentCommentId = e.target.dataset.parentCommentId ? Number(e.target.dataset.parentCommentId) : null;
+            await IC_API.post(`/public-space/posts/${postId}/comments`, { content: input.value.trim(), parentCommentId });
+            toggleComments(postId);
+            toggleComments(postId);
+          } catch (err) { IC_UI.toast(err.message, 'error'); }
+        });
+      } catch (err) {
+        box.innerHTML = `<div class="text-xs text-danger">${IC_UI.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('post-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!IC_API.isAuthenticated()) { IC_UI.toast('Please sign in to post.', 'warning'); return; }
+      const content = document.getElementById('post-content').value.trim();
+      const visibility = document.getElementById('post-visibility').value;
+      const mediaFile = document.getElementById('post-media').files[0];
+      try {
+        if (mediaFile) {
+          const fd = new FormData();
+          fd.append('content', content);
+          fd.append('visibility', visibility);
+          fd.append('file', mediaFile);
+          await IC_API.upload('/public-space/posts', fd);
+        } else {
+          await IC_API.post('/public-space/posts', { content, visibility });
+        }
+        document.getElementById('post-form').reset();
+        document.getElementById('post-media-name').textContent = '';
+        IC_UI.toast('Post published.', 'success');
+        loadQuota();
+        loadFeed();
+      } catch (err) {
+        IC_UI.toast(err.message, 'error');
+      }
+    });
+
+    async function loadConnections() {
+      if (!IC_API.isAuthenticated()) return;
+      try {
+        const [reqs, conns] = await Promise.all([
+          IC_API.get('/connections/requests/incoming'),
+          IC_API.get('/connections')
+        ]);
+        const rEl = document.getElementById('pending-requests');
+        rEl.innerHTML = (reqs && reqs.length) ? reqs.map((r) => `
+          <div class="flex items-center justify-between gap-2">
+            <span>${IC_UI.escapeHtml(r.senderName)}</span>
+            <span class="flex gap-1">
+              <button class="btn btn-primary btn-sm" data-accept="${r.id}">Accept</button>
+              <button class="btn btn-secondary btn-sm" data-reject="${r.id}">Reject</button>
+            </span>
+          </div>`).join('') : 'No pending requests.';
+        rEl.querySelectorAll('[data-accept]').forEach((b) => b.addEventListener('click', async () => {
+          await IC_API.post(`/connections/requests/${b.dataset.accept}/accept`, {}); loadConnections(); loadQuota();
+        }));
+        rEl.querySelectorAll('[data-reject]').forEach((b) => b.addEventListener('click', async () => {
+          await IC_API.post(`/connections/requests/${b.dataset.reject}/reject`, {}); loadConnections();
+        }));
+
+        const cEl = document.getElementById('my-connections');
+        cEl.innerHTML = (conns && conns.length) ? conns.map((c) => `
+          <div class="flex items-center justify-between gap-2">
+            <span>${IC_UI.escapeHtml(c.fullName)}</span>
+            <button class="btn btn-ghost btn-sm" data-rem-conn="${c.userId}">Remove</button>
+          </div>`).join('') : 'No connections yet.';
+        cEl.querySelectorAll('[data-rem-conn]').forEach((b) => b.addEventListener('click', async () => {
+          await IC_API.del(`/connections/${b.dataset.remConn}`); loadConnections(); loadQuota();
+        }));
+      } catch (_) {}
+    }
+
+    document.getElementById('student-search-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = document.getElementById('student-search-q').value.trim();
+      const resEl = document.getElementById('student-search-results');
+      try {
+        const users = await IC_API.get('/connections/search', { q });
+        resEl.innerHTML = (users && users.length) ? users.map((u) => `
+          <div class="flex items-center justify-between gap-2">
+            <span>${IC_UI.escapeHtml(u.fullName)}</span>
+            <button class="btn btn-outline btn-sm" data-connect="${u.id}">Connect</button>
+          </div>`).join('') : 'No matching students.';
+        resEl.querySelectorAll('[data-connect]').forEach((b) => b.addEventListener('click', async () => {
+          try { await IC_API.post('/connections/requests', { receiverId: Number(b.dataset.connect) }); IC_UI.toast('Connection request sent.', 'success'); b.disabled = true; b.textContent = 'Sent'; }
+          catch (err) { IC_UI.toast(err.message, 'error'); }
+        }));
+      } catch (err) { resEl.textContent = err.message; }
+    });
+
+    loadQuota();
+    loadFeed();
+    loadConnections();
+  </script>
+</body>
+</html>

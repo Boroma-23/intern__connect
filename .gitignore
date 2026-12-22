@@ -1,0 +1,43 @@
+# Secrets & local environment overrides (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+application-local.yml
+application-local.properties
+secrets/
+
+# Backend build & logs
+backend/target/
+backend/*.log
+logs/
+*.log
+
+# Runtime uploads & temp files
+uploads/
+backend/uploads/
+tmp/
+*.tmp
+
+# Node / frontend tooling (if added later)
+node_modules/
+dist/
+coverage/
+
+# IDE & editor files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,69 @@
+/* InternConnect Design Tokens — Internshala-inspired clean marketplace palette */
+:root {
+  /* Brand & Accent */
+  --ic-primary: #008bdc;
+  --ic-primary-hover: #0073b6;
+  --ic-primary-active: #005f96;
+  --ic-primary-soft: #ebf6fc;
+  --ic-primary-border: #b8e0f5;
+
+  /* Neutrals */
+  --ic-bg: #f8f9fa;
+  --ic-surface: #ffffff;
+  --ic-surface-muted: #f3f4f6;
+  --ic-border: #e5e7eb;
+  --ic-border-strong: #d1d5db;
+  --ic-text: #2d3136;
+  --ic-text-secondary: #4b5563;
+  --ic-text-muted: #6b7280;
+  --ic-text-subtle: #8a929e;
+
+  /* Semantic Status */
+  --ic-success: #12805c;
+  --ic-success-bg: #e8f5f0;
+  --ic-success-border: #b7e1d1;
+  --ic-warning: #b45309;
+  --ic-warning-bg: #fef3c7;
+  --ic-warning-border: #fcd34d;
+  --ic-danger: #c53030;
+  --ic-danger-bg: #fee2e2;
+  --ic-danger-border: #fca5a5;
+  --ic-info: #0369a1;
+  --ic-info-bg: #e0f2fe;
+
+  /* Typography */
+  --ic-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  --ic-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Type Scale */
+  --ic-text-xs: 0.75rem;     /* 12px */
+  --ic-text-sm: 0.8125rem;   /* 13px */
+  --ic-text-base: 0.875rem;  /* 14px */
+  --ic-text-md: 1rem;        /* 16px */
+  --ic-text-lg: 1.125rem;    /* 18px */
+  --ic-text-xl: 1.375rem;    /* 22px */
+  --ic-text-2xl: 1.75rem;    /* 28px */
+  --ic-text-3xl: 2.125rem;   /* 34px */
+
+  /* Spacing */
+  --ic-container: 1160px;
+  --ic-nav-height: 64px;
+  --ic-radius-xs: 4px;
+  --ic-radius-sm: 6px;
+  --ic-radius: 8px;
+  --ic-radius-lg: 12px;
+  --ic-radius-pill: 999px;
+
+  /* Elevation (subtle, marketplace style) */
+  --ic-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ic-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+  --ic-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --ic-shadow-focus: 0 0 0 3px rgba(0, 139, 220, 0.2);
+
+  /* Z-index layers */
+  --ic-z-header: 100;
+  --ic-z-dropdown: 150;
+  --ic-z-drawer: 200;
+  --ic-z-modal: 300;
+  --ic-z-toast: 400;
+}

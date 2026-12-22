@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications — InternConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/pages.css" />
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <div class="page-heading-bar">
+      <div class="container flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 style="font-size:1.45rem">Notifications</h1>
+          <p class="text-sm text-muted">Application updates, connections, community activity, billing, and security alerts.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="mark-all-btn">Mark all as read</button>
+      </div>
+    </div>
+
+    <div class="container-narrow" style="padding:24px 20px">
+      <div class="flex gap-2 mb-4">
+        <button type="button" class="chip active" data-filter="all">All</button>
+        <button type="button" class="chip" data-filter="unread">Unread only</button>
+      </div>
+      <div id="notif-list" class="flex-col gap-2"></div>
+    </div>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/i18n.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script>
+    IC_UI.init('');
+    let unreadOnly = false;
+
+    document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
+      unreadOnly = b.dataset.filter === 'unread';
+      document.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('active', x === b));
+      loadNotifications();
+    }));
+
+    document.getElementById('mark-all-btn').addEventListener('click', async () => {
+      if (!IC_API.isAuthenticated()) return;
+      await IC_API.post('/notifications/read-all', {});
+      IC_UI.toast('All notifications marked read.', 'success');
+      loadNotifications();
+    });
+
+    async function loadNotifications() {
+      const el = document.getElementById('notif-list');
+      if (!IC_API.isAuthenticated()) {
+        el.innerHTML = `<div class="state-box"><h3>Sign in required</h3><p>Sign in to view your notifications.</p></div>`;
+        return;
+      }
+      try {
+        const res = await IC_API.get('/notifications', { unreadOnly, size: 40 });
+        const list = res.content || res || [];
+        if (!list.length) {
+          el.innerHTML = `<div class="state-box"><p>No notifications to display.</p></div>`;
+          return;
+        }
+        el.innerHTML = list.map((n) => `
+          <div class="card card-compact flex items-start justify-between gap-3" style="${n.read ? '' : 'border-left:3px solid var(--ic-primary);background:#f8fcff'}">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="badge ${n.read ? 'badge-neutral' : 'badge-blue'}">${IC_UI.prettyEnum(n.type || 'SYSTEM')}</span>
+                <span class="font-semibold text-sm">${IC_UI.escapeHtml(n.title)}</span>
+              </div>
+              <p class="text-sm text-secondary">${IC_UI.escapeHtml(n.message)}</p>
+              <div class="text-xs text-muted mt-1">${IC_UI.escapeHtml(IC_UI.formatDate(n.createdAt))}</div>
+            </div>
+            ${!n.read ? `<button type="button" class="btn btn-secondary btn-sm" data-read="${n.id}">Mark read</button>` : ''}
+          </div>
+        `).join('');
+        el.querySelectorAll('[data-read]').forEach((b) => b.addEventListener('click', async () => {
+          await IC_API.patch(`/notifications/${b.dataset.read}/read`, {});
+          loadNotifications();
+        }));
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
+        el.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    loadNotifications();
+  </script>
+</body>
+</html>

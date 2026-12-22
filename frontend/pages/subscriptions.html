@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subscription Plans &amp; Billing — InternConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/pages.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <div class="page-heading-bar">
+      <div class="container">
+        <h1 style="font-size:1.45rem">Subscription Plans &amp; Billing</h1>
+        <p class="text-sm text-muted">Monthly internship application quotas enforced server-side. Payments processed securely through Razorpay with server-side signature verification and idempotent webhooks.</p>
+      </div>
+    </div>
+
+    <div class="container" style="padding:24px 20px">
+      <div id="current-sub-card" class="card mb-6 hidden"></div>
+      <div class="pricing-grid" id="plans-grid"></div>
+
+      <div class="card mt-6">
+        <div class="card-header">
+          <h3>Payment &amp; Invoice History</h3>
+        </div>
+        <div id="payment-history" class="text-sm text-muted">Sign in to view your payment history and invoices.</div>
+      </div>
+    </div>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/i18n.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script>
+    IC_UI.init('plans');
+
+    const fallbackPlans = [
+      { code: 'FREE', name: 'Free', priceInr: 0, monthlyLimit: 1, description: 'Get started with your first internship application each month.' },
+      { code: 'BRONZE', name: 'Bronze', priceInr: 100, monthlyLimit: 3, description: 'Ideal for targeted monthly applications.' },
+      { code: 'SILVER', name: 'Silver', priceInr: 300, monthlyLimit: 5, description: 'Great for active internship hunting across roles.', recommended: true },
+      { code: 'GOLD', name: 'Gold', priceInr: 1000, monthlyLimit: -1, description: 'Unlimited internship applications every month.' }
+    ];
+
+    function renderPlans(plans, activeCode) {
+      const grid = document.getElementById('plans-grid');
+      grid.innerHTML = plans.map((p) => {
+        const isCurrent = p.code === activeCode;
+        const limitText = p.monthlyLimit < 0 ? 'Unlimited applications / month' : `${p.monthlyLimit} ${p.monthlyLimit === 1 ? 'application' : 'applications'} / month`;
+        return `
+          <div class="plan-card ${p.recommended || p.code === 'SILVER' ? 'recommended' : ''}">
+            <div class="flex items-center justify-between">
+              <h3>${IC_UI.escapeHtml(p.name)}</h3>
+              ${isCurrent ? '<span class="badge badge-green">Current</span>' : (p.code === 'SILVER' ? '<span class="badge badge-blue">Popular</span>' : '')}
+            </div>
+            <div class="plan-price">₹${Number(p.priceInr).toLocaleString('en-IN')} <span>/ month</span></div>
+            <p class="text-sm text-muted">${IC_UI.escapeHtml(p.description || '')}</p>
+            <ul class="plan-features">
+              <li>${IC_ICONS.svg('checkCircle', 15)} <span>${IC_UI.escapeHtml(limitText)}</span></li>
+              <li>${IC_ICONS.svg('checkCircle', 15)} <span>Full marketplace &amp; filters</span></li>
+              <li>${IC_ICONS.svg('checkCircle', 15)} <span>Real-time application tracking</span></li>
+            </ul>
+            ${p.priceInr > 0
+              ? `<button type="button" class="btn ${isCurrent ? 'btn-secondary' : 'btn-primary'} w-full" data-upgrade="${IC_UI.escapeHtml(p.code)}" ${isCurrent ? 'disabled' : ''}>${isCurrent ? 'Active Plan' : `Upgrade to ${p.name}`}</button>`
+              : `<button type="button" class="btn btn-secondary w-full" disabled>${isCurrent ? 'Active Plan' : 'Included by default'}</button>`}
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-upgrade]').forEach((btn) => {
+        btn.addEventListener('click', () => startUpgrade(btn.dataset.upgrade));
+      });
+    }
+
+    async function startUpgrade(planCode) {
+      if (!IC_API.isAuthenticated()) {
+        IC_UI.toast('Please sign in first to upgrade your plan.', 'info');
+        window.location.href = 'auth.html?mode=login';
+        return;
+      }
+      try {
+        const order = await IC_API.post('/subscriptions/orders', { planCode });
+        if (!window.Razorpay) {
+          IC_UI.openModal({
+            title: `Order Created — ${planCode}`,
+            bodyHtml: `
+              <div class="alert alert-info mb-3">Server created Razorpay order <code>${IC_UI.escapeHtml(order.razorpayOrderId)}</code> for <strong>₹${(order.amountPaise / 100).toLocaleString('en-IN')}</strong>.</div>
+              <p class="text-sm text-muted">Razorpay Checkout script is not loaded or configured in this environment. Subscriptions are only activated after server-side HMAC signature verification or verified Razorpay webhook.</p>
+            `,
+            footerHtml: `<button class="btn btn-primary btn-sm" data-close-ok>Close</button>`
+          }).el.querySelector('[data-close-ok]').addEventListener('click', (e) => e.target.closest('.modal-backdrop').remove());
+          return;
+        }
+        const rzp = new Razorpay({
+          key: order.razorpayKeyId,
+          amount: order.amountPaise,
+          currency: 'INR',
+          order_id: order.razorpayOrderId,
+          name: 'InternConnect',
+          description: `${planCode} Monthly Subscription`,
+          handler: async (resp) => {
+            await IC_API.post('/payments/verify', resp);
+            IC_UI.toast('Payment verified! Subscription activated.', 'success');
+            loadAll();
+          }
+        });
+        rzp.open();
+      } catch (err) {
+        IC_UI.toast(err.message, 'error');
+      }
+    }
+
+    async function loadAll() {
+      let plans = fallbackPlans;
+      let activeCode = null;
+      try {
+        const apiPlans = await IC_API.get('/subscriptions/plans');
+        if (apiPlans && apiPlans.length) plans = apiPlans;
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
+      }
+
+      if (IC_API.isAuthenticated()) {
+        try {
+          const cur = await IC_API.get('/subscriptions/me');
+          activeCode = cur.planCode;
+          const card = document.getElementById('current-sub-card');
+          card.classList.remove('hidden');
+          const lim = cur.monthlyLimit < 0 ? 'Unlimited' : cur.monthlyLimit;
+          card.innerHTML = `
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <div class="text-xs text-muted">Current Active Plan</div>
+                <h3>${IC_UI.escapeHtml(cur.planName)} <span class="badge badge-green">${IC_UI.prettyEnum(cur.status || 'ACTIVE')}</span></h3>
+              </div>
+              <div class="text-sm"><strong>${cur.usedThisMonth ?? 0} / ${lim}</strong> applications used this month</div>
+            </div>
+          `;
+        } catch (_) {}
+
+        try {
+          const hist = await IC_API.get('/payments/history');
+          const rows = hist.content || hist || [];
+          const hEl = document.getElementById('payment-history');
+          if (!rows.length) {
+            hEl.textContent = 'No payment records yet.';
+          } else {
+            hEl.innerHTML = `
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>Date</th><th>Purpose</th><th>Amount</th><th>Status</th><th>Razorpay Order</th><th>Reference</th></tr></thead>
+                  <tbody>
+                    ${rows.map((r) => `
+                      <tr>
+                        <td>${IC_UI.escapeHtml(IC_UI.formatDate(r.createdAt))}</td>
+                        <td>${IC_UI.prettyEnum(r.purpose)}</td>
+                        <td>₹${(Number(r.amountPaise || 0) / 100).toLocaleString('en-IN')}</td>
+                        <td><span class="badge ${IC_UI.statusBadgeClass(r.status)}">${IC_UI.prettyEnum(r.status)}</span></td>
+                        <td class="text-xs"><code>${IC_UI.escapeHtml(r.razorpayOrderId || '')}</code></td>
+                        <td class="text-xs">${IC_UI.escapeHtml(r.invoiceNumber || r.razorpayPaymentId || '—')}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+        } catch (err) {
+          document.getElementById('payment-history').textContent = err.message;
+        }
+      }
+      renderPlans(plans, activeCode);
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>

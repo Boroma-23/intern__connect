@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console — InternConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/pages.css" />
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <div class="page-heading-bar">
+      <div class="container">
+        <h1 style="font-size:1.45rem">Admin Console</h1>
+        <p class="text-sm text-muted">Moderation queues, user/company management, payments, refunds, real database analytics, and audit logs.</p>
+      </div>
+    </div>
+
+    <div class="container dash-layout">
+      <nav class="dash-nav" aria-label="Admin sections">
+        <button type="button" class="dash-nav-btn active" data-panel="analytics">Analytics</button>
+        <button type="button" class="dash-nav-btn" data-panel="users">Users</button>
+        <button type="button" class="dash-nav-btn" data-panel="internships">Internships</button>
+        <button type="button" class="dash-nav-btn" data-panel="reports">Reports</button>
+        <button type="button" class="dash-nav-btn" data-panel="payments">Payments</button>
+        <button type="button" class="dash-nav-btn" data-panel="audit">Audit Logs</button>
+      </nav>
+      <div id="ad-content"><div class="card skeleton" style="height:260px"></div></div>
+    </div>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/i18n.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script>
+    IC_UI.init('');
+    const content = document.getElementById('ad-content');
+    let activePanel = 'analytics';
+
+    document.querySelectorAll('.dash-nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activePanel = btn.dataset.panel;
+        document.querySelectorAll('.dash-nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        loadPanel();
+      });
+    });
+
+    async function loadPanel() {
+      const user = IC_API.getUser();
+      if (!IC_API.isAuthenticated() || !user || user.role !== 'ADMIN') {
+        content.innerHTML = `<div class="state-box"><h3>Admin authorization required</h3><p class="mb-3">Only authorized administrators can access this console.</p><a class="btn btn-primary btn-sm" href="auth.html?mode=login">Sign In</a></div>`;
+        return;
+      }
+      content.innerHTML = `<div class="card skeleton" style="height:220px"></div>`;
+      try {
+        if (activePanel === 'analytics') {
+          const a = await IC_API.get('/admin/analytics');
+          content.innerHTML = `
+            <div class="stats-grid mb-4">
+              <div class="stat-card"><span class="stat-label">Total Students</span><span class="stat-value">${a.totalStudents ?? 0}</span></div>
+              <div class="stat-card"><span class="stat-label">Total Recruiters</span><span class="stat-value">${a.totalRecruiters ?? 0}</span></div>
+              <div class="stat-card"><span class="stat-label">Active Internships</span><span class="stat-value">${a.activeInternships ?? 0}</span><span class="stat-sub">Pending: ${a.pendingInternships ?? 0}</span></div>
+              <div class="stat-card"><span class="stat-label">Total Applications</span><span class="stat-value">${a.totalApplications ?? 0}</span></div>
+              <div class="stat-card"><span class="stat-label">Verified Revenue (₹)</span><span class="stat-value">₹${((a.verifiedRevenuePaise ?? 0) / 100).toLocaleString('en-IN')}</span></div>
+              <div class="stat-card"><span class="stat-label">Open Reports</span><span class="stat-value">${a.openReports ?? 0}</span></div>
+              <div class="stat-card"><span class="stat-label">Verified Companies</span><span class="stat-value">${a.verifiedCompanies ?? 0}</span></div>
+              <div class="stat-card"><span class="stat-label">Active Paid Plans</span><span class="stat-value">${a.activePaidSubscriptions ?? 0}</span></div>
+            </div>
+          `;
+        } else if (activePanel === 'users') {
+          const res = await IC_API.get('/admin/users');
+          const rows = res.content || res || [];
+          content.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>
+            ${rows.map((u) => `<tr><td>${IC_UI.escapeHtml(u.fullName)}</td><td>${IC_UI.escapeHtml(u.email)}</td><td><span class="badge badge-blue">${u.role}</span></td><td><span class="badge ${u.suspended ? 'badge-red' : 'badge-green'}">${u.suspended ? 'Suspended' : 'Active'}</span></td>
+            <td>${u.role !== 'ADMIN' ? `<button class="btn btn-secondary btn-sm" data-suspend="${u.id}" data-next="${!u.suspended}">${u.suspended ? 'Reinstate' : 'Suspend'}</button>` : '—'}</td></tr>`).join('')}
+          </tbody></table></div>`;
+          content.querySelectorAll('[data-suspend]').forEach((b) => b.addEventListener('click', async () => {
+            await IC_API.patch(`/admin/users/${b.dataset.suspend}/suspension`, { suspended: b.dataset.next === 'true' });
+            loadPanel();
+          }));
+        } else if (activePanel === 'internships') {
+          const res = await IC_API.get('/admin/internships');
+          const rows = res.content || res || [];
+          content.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Title</th><th>Company</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+            ${rows.map((i) => `<tr><td>${IC_UI.escapeHtml(i.title)}</td><td>${IC_UI.escapeHtml(i.companyName)}</td><td><span class="badge ${IC_UI.statusBadgeClass(i.status)}">${IC_UI.prettyEnum(i.status)}</span></td>
+            <td class="flex gap-1"><button class="btn btn-primary btn-sm" data-mod="${i.id}" data-st="ACTIVE">Approve</button><button class="btn btn-danger btn-sm" data-mod="${i.id}" data-st="REJECTED">Reject</button></td></tr>`).join('')}
+          </tbody></table></div>`;
+          content.querySelectorAll('[data-mod]').forEach((b) => b.addEventListener('click', async () => {
+            await IC_API.patch(`/admin/internships/${b.dataset.mod}/status`, { status: b.dataset.st });
+            loadPanel();
+          }));
+        } else if (activePanel === 'reports') {
+          const res = await IC_API.get('/admin/reports');
+          const rows = res.content || res || [];
+          content.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Target</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead><tbody>
+            ${rows.map((r) => `<tr><td>${r.targetType} #${r.targetId}</td><td>${IC_UI.escapeHtml(r.reason)}</td><td><span class="badge ${IC_UI.statusBadgeClass(r.status)}">${r.status}</span></td>
+            <td><button class="btn btn-secondary btn-sm" data-resolve="${r.id}">Resolve</button></td></tr>`).join('') || '<tr><td colspan="4" class="text-muted">No reports in queue.</td></tr>'}
+          </tbody></table></div>`;
+          content.querySelectorAll('[data-resolve]').forEach((b) => b.addEventListener('click', async () => {
+            await IC_API.patch(`/admin/reports/${b.dataset.resolve}`, { status: 'RESOLVED' });
+            loadPanel();
+          }));
+        } else if (activePanel === 'payments') {
+          const res = await IC_API.get('/admin/payments');
+          const rows = res.content || res || [];
+          content.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>User</th><th>Purpose</th><th>Amount</th><th>Status</th><th>Order ID</th></tr></thead><tbody>
+            ${rows.map((p) => `<tr><td>${IC_UI.escapeHtml(p.userEmail || '')}</td><td>${IC_UI.prettyEnum(p.purpose)}</td><td>₹${((p.amountPaise || 0) / 100).toLocaleString('en-IN')}</td><td><span class="badge ${IC_UI.statusBadgeClass(p.status)}">${p.status}</span></td><td class="text-xs"><code>${IC_UI.escapeHtml(p.razorpayOrderId || '')}</code></td></tr>`).join('') || '<tr><td colspan="5" class="text-muted">No payments yet.</td></tr>'}
+          </tbody></table></div>`;
+        } else if (activePanel === 'audit') {
+          const res = await IC_API.get('/admin/audit-logs');
+          const rows = res.content || res || [];
+          content.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>
+            ${rows.map((l) => `<tr><td>${IC_UI.escapeHtml(IC_UI.formatDate(l.createdAt))}</td><td>${IC_UI.escapeHtml(l.actorEmail || 'system')}</td><td class="text-xs font-semibold">${IC_UI.escapeHtml(l.action)}</td><td>${IC_UI.escapeHtml(l.entityType || '')}</td><td class="text-xs text-muted">${IC_UI.escapeHtml(l.details || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="text-muted">No audit logs recorded.</td></tr>'}
+          </tbody></table></div>`;
+        }
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
+        content.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    loadPanel();
+  </script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explore Internships &amp; Jobs — InternConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/pages.css" />
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <div class="page-heading-bar">
+      <div class="container flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 id="listing-page-title" style="font-size:1.5rem">Internships</h1>
+          <p class="text-sm text-muted mt-1" id="listing-count">Loading live opportunities...</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm filter-toggle-mobile" id="mobile-filter-toggle">Filters</button>
+      </div>
+    </div>
+
+    <div class="container marketplace-layout">
+      <!-- Left Filter Sidebar (Internshala-inspired) -->
+      <aside class="filter-sidebar" id="filter-sidebar" aria-label="Filters">
+        <div class="flex items-center justify-between">
+          <h3 style="font-size:1rem">Filters</h3>
+          <button type="button" class="btn btn-ghost btn-sm" id="clear-filters-btn">Clear all</button>
+        </div>
+
+        <form id="filter-form" class="flex-col gap-3">
+          <div class="form-group">
+            <label class="form-label" for="f-type">Opportunity Type</label>
+            <select id="f-type" class="form-control">
+              <option value="">All opportunities</option>
+              <option value="INTERNSHIP">Internships</option>
+              <option value="JOB">Fresher Jobs</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-q">Keyword (Title, Company, Skill)</label>
+            <input id="f-q" class="form-control" type="text" placeholder="e.g. React, Java, Marketing" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-category">Category / Profile</label>
+            <select id="f-category" class="form-control">
+              <option value="">All categories</option>
+              <option value="Web Development">Web Development</option>
+              <option value="Mobile Development">Mobile Development</option>
+              <option value="Data Science">Data Science</option>
+              <option value="UI/UX Design">UI/UX Design</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Content Writing">Content Writing</option>
+              <option value="Business Development">Business Development</option>
+              <option value="Finance">Finance</option>
+              <option value="Human Resources">Human Resources</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-location">Location</label>
+            <input id="f-location" class="form-control" type="text" placeholder="e.g. Bengaluru, Mumbai, Delhi" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-workMode">Work Mode</label>
+            <select id="f-workMode" class="form-control">
+              <option value="">Any mode</option>
+              <option value="REMOTE">Work from home (Remote)</option>
+              <option value="HYBRID">Hybrid</option>
+              <option value="ON_SITE">In-office (On-site)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-employmentType">Schedule</label>
+            <select id="f-employmentType" class="form-control">
+              <option value="">Full-time or Part-time</option>
+              <option value="FULL_TIME">Full-time</option>
+              <option value="PART_TIME">Part-time</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-minStipend">Minimum Stipend (₹/month)</label>
+            <select id="f-minStipend" class="form-control">
+              <option value="">Any stipend</option>
+              <option value="2000">₹2,000+</option>
+              <option value="5000">₹5,000+</option>
+              <option value="10000">₹10,000+</option>
+              <option value="15000">₹15,000+</option>
+              <option value="25000">₹25,000+</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-maxDuration">Max Duration</label>
+            <select id="f-maxDuration" class="form-control">
+              <option value="">Any duration</option>
+              <option value="1">1 month</option>
+              <option value="2">Up to 2 months</option>
+              <option value="3">Up to 3 months</option>
+              <option value="6">Up to 6 months</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-startDate">Starting From (on or before)</label>
+            <input id="f-startDate" class="form-control" type="date" />
+          </div>
+
+          <button type="submit" class="btn btn-primary w-full mt-2">Apply Filters</button>
+        </form>
+      </aside>
+
+      <!-- Right Listing Feed -->
+      <section aria-label="Search results">
+        <div class="results-toolbar">
+          <div class="flex flex-wrap gap-2" id="active-filter-chips"></div>
+          <div class="flex items-center gap-2">
+            <label class="text-sm text-muted" for="f-sort">Sort by:</label>
+            <select id="f-sort" class="form-control" style="width:auto;height:34px">
+              <option value="relevance">Relevance</option>
+              <option value="newest">Newest</option>
+              <option value="deadline">Application deadline</option>
+              <option value="stipend_desc">Highest stipend</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="results-list" class="flex-col gap-3">
+          <div class="card skeleton" style="height:170px"></div>
+          <div class="card skeleton" style="height:170px"></div>
+          <div class="card skeleton" style="height:170px"></div>
+        </div>
+
+        <nav id="pagination" class="pagination" aria-label="Pagination"></nav>
+      </section>
+    </div>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/i18n.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const activeNav = params.get('type') === 'JOB' ? 'jobs' : 'internships';
+    IC_UI.init(activeNav);
+
+    const fieldIds = ['type', 'q', 'category', 'location', 'workMode', 'employmentType', 'minStipend', 'maxDuration', 'startDate', 'sort'];
+    let currentPage = Number(params.get('page') || 0);
+
+    function syncFormFromUrl() {
+      fieldIds.forEach((k) => {
+        const el = document.getElementById(`f-${k}`);
+        if (el) el.value = params.get(k) || (k === 'sort' ? 'relevance' : '');
+      });
+      document.getElementById('listing-page-title').textContent =
+        params.get('type') === 'JOB' ? 'Fresher Jobs' : params.get('type') === 'INTERNSHIP' ? 'Internships' : 'Internships & Jobs';
+    }
+
+    function readFilters() {
+      const filters = { page: currentPage, size: 10 };
+      fieldIds.forEach((k) => {
+        const v = document.getElementById(`f-${k}`).value.trim();
+        if (v) filters[k] = v;
+      });
+      return filters;
+    }
+
+    function pushUrl(filters) {
+      const sp = new URLSearchParams();
+      Object.entries(filters).forEach(([k, v]) => {
+        if (v !== '' && v !== undefined && !(k === 'page' && v === 0) && k !== 'size') sp.set(k, v);
+      });
+      window.history.replaceState({}, '', `${window.location.pathname}${sp.toString() ? '?' + sp.toString() : ''}`);
+    }
+
+    function renderChips(filters) {
+      const labels = { type: 'Type', q: 'Search', category: 'Category', location: 'Location', workMode: 'Mode', employmentType: 'Schedule', minStipend: 'Min ₹', maxDuration: 'Max mo', startDate: 'Start by' };
+      const chips = Object.entries(labels)
+        .filter(([k]) => filters[k])
+        .map(([k, lbl]) => `
+          <span class="chip active">
+            <span>${lbl}: ${IC_UI.escapeHtml(IC_UI.prettyEnum(filters[k]))}</span>
+            <button type="button" class="chip-remove" data-clear-key="${k}" aria-label="Remove ${lbl}">${IC_ICONS.svg('x', 12)}</button>
+          </span>
+        `);
+      const el = document.getElementById('active-filter-chips');
+      el.innerHTML = chips.join('');
+      el.querySelectorAll('[data-clear-key]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById(`f-${btn.dataset.clearKey}`).value = '';
+          currentPage = 0;
+          loadResults();
+        });
+      });
+    }
+
+    function renderPagination(pageData) {
+      const el = document.getElementById('pagination');
+      const totalPages = pageData.totalPages || 0;
+      if (totalPages <= 1) { el.innerHTML = ''; return; }
+      const buttons = [];
+      buttons.push(`<button type="button" class="page-btn" data-page="${currentPage - 1}" ${currentPage === 0 ? 'disabled' : ''}>Prev</button>`);
+      for (let i = 0; i < totalPages; i++) {
+        if (totalPages > 7 && Math.abs(i - currentPage) > 2 && i !== 0 && i !== totalPages - 1) continue;
+        buttons.push(`<button type="button" class="page-btn ${i === currentPage ? 'active' : ''}" data-page="${i}">${i + 1}</button>`);
+      }
+      buttons.push(`<button type="button" class="page-btn" data-page="${currentPage + 1}" ${currentPage >= totalPages - 1 ? 'disabled' : ''}>Next</button>`);
+      el.innerHTML = buttons.join('');
+      el.querySelectorAll('[data-page]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentPage = Number(btn.dataset.page);
+          loadResults();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    async function loadResults() {
+      const filters = readFilters();
+      pushUrl(filters);
+      renderChips(filters);
+      const listEl = document.getElementById('results-list');
+      listEl.innerHTML = `<div class="card skeleton" style="height:170px"></div><div class="card skeleton" style="height:170px"></div>`;
+      try {
+        const res = await IC_API.get('/internships', filters);
+        const items = res.content || [];
+        const total = res.totalElements ?? items.length;
+        document.getElementById('listing-count').textContent = `${total} matching ${total === 1 ? 'opportunity' : 'opportunities'}`;
+        if (!items.length) {
+          listEl.innerHTML = `<div class="state-box"><h3>No matching listings</h3><p>Try broadening your filters or clearing a search keyword.</p></div>`;
+        } else {
+          listEl.innerHTML = items.map((item) => IC_UI.renderInternshipCard(item)).join('');
+          IC_UI.bindSaveButtons(listEl);
+        }
+        renderPagination(res);
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
+        document.getElementById('listing-count').textContent = 'Unable to load live listings';
+        listEl.innerHTML = `<div class="state-box"><h3>Could not load listings</h3><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+        document.getElementById('pagination').innerHTML = '';
+      }
+    }
+
+    document.getElementById('filter-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      currentPage = 0;
+      loadResults();
+      document.getElementById('filter-sidebar').classList.remove('open');
+    });
+
+    document.getElementById('f-sort').addEventListener('change', () => {
+      currentPage = 0;
+      loadResults();
+    });
+
+    document.getElementById('clear-filters-btn').addEventListener('click', () => {
+      fieldIds.forEach((k) => {
+        const el = document.getElementById(`f-${k}`);
+        if (el) el.value = k === 'sort' ? 'relevance' : '';
+      });
+      currentPage = 0;
+      loadResults();
+    });
+
+    document.getElementById('mobile-filter-toggle').addEventListener('click', () => {
+      document.getElementById('filter-sidebar').classList.toggle('open');
+    });
+
+    syncFormFromUrl();
+    loadResults();
+  </script>
+</body>
+</html>

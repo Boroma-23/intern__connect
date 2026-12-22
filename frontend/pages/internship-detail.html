@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Opportunity Details — InternConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/pages.css" />
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <div class="container">
+      <div class="mt-4">
+        <a href="internships.html" class="text-sm">&larr; Back to all listings</a>
+      </div>
+      <div id="detail-root" class="detail-layout">
+        <div class="card skeleton" style="height:420px"></div>
+        <div class="card skeleton" style="height:220px"></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/i18n.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script>
+    IC_UI.init('internships');
+    const listingId = new URLSearchParams(window.location.search).get('id');
+
+    async function loadDetail() {
+      const root = document.getElementById('detail-root');
+      if (!listingId) {
+        root.innerHTML = `<div class="state-box" style="grid-column:1/-1"><h3>Missing listing ID</h3><p>Return to the marketplace to select an internship.</p></div>`;
+        return;
+      }
+      try {
+        const item = await IC_API.get(`/internships/${encodeURIComponent(listingId)}`);
+        document.title = `${item.title} — InternConnect`;
+        const skills = Array.isArray(item.skills) ? item.skills : [];
+        const perks = (item.perks || '').split(/\n|,/).map((s) => s.trim()).filter(Boolean);
+
+        root.innerHTML = `
+          <article class="card">
+            <div class="ic-card-top">
+              <div>
+                <div class="flex items-center gap-2 mb-2 flex-wrap">
+                  <span class="badge badge-blue">${IC_UI.escapeHtml(IC_UI.prettyEnum(item.opportunityType || 'INTERNSHIP'))}</span>
+                  <span class="badge badge-neutral">${IC_UI.escapeHtml(IC_UI.prettyEnum(item.workMode))}</span>
+                  <span class="badge badge-neutral">${IC_UI.escapeHtml(IC_UI.prettyEnum(item.employmentType))}</span>
+                  ${item.alreadyApplied ? `<span class="badge badge-green">Already applied</span>` : ''}
+                </div>
+                <h1 style="font-size:1.55rem">${IC_UI.escapeHtml(item.title)}</h1>
+                <p class="text-secondary mt-1">${IC_UI.escapeHtml(item.companyName || 'Company')} ${item.companyVerified ? '<span class="badge badge-green ml-1">Verified</span>' : ''}</p>
+              </div>
+              <div class="company-logo-box" style="width:56px;height:56px;font-size:1.1rem">
+                ${item.companyLogoUrl ? `<img src="${IC_UI.escapeHtml(item.companyLogoUrl)}" alt="" />` : IC_UI.escapeHtml(IC_UI.initials(item.companyName))}
+              </div>
+            </div>
+
+            <div class="ic-card-meta mt-4" style="padding:14px;background:var(--ic-bg);border:1px solid var(--ic-border);border-radius:var(--ic-radius-sm)">
+              <span class="ic-meta-item">${IC_ICONS.svg('mapPin', 15)} <span><strong>Location:</strong> ${IC_UI.escapeHtml(item.workMode === 'REMOTE' ? 'Work from home' : (item.location || 'India'))}</span></span>
+              <span class="ic-meta-item">${IC_ICONS.svg('rupee', 15)} <span><strong>Stipend:</strong> ${IC_UI.escapeHtml(IC_UI.formatStipend(item.stipendAmount, item.stipendType))}</span></span>
+              <span class="ic-meta-item">${IC_ICONS.svg('clock', 15)} <span><strong>Duration:</strong> ${IC_UI.escapeHtml(item.durationMonths ? `${item.durationMonths} months` : 'Flexible')}</span></span>
+              <span class="ic-meta-item">${IC_ICONS.svg('calendar', 15)} <span><strong>Start:</strong> ${IC_UI.escapeHtml(IC_UI.formatDate(item.startDate))}</span></span>
+              <span class="ic-meta-item">${IC_ICONS.svg('users', 15)} <span><strong>Openings:</strong> ${IC_UI.escapeHtml(item.openings || 1)}</span></span>
+            </div>
+
+            <div class="detail-section">
+              <h3>About the opportunity</h3>
+              <p class="text-secondary" style="white-space:pre-line">${IC_UI.escapeHtml(item.description || 'Details provided by the hiring team.')}</p>
+            </div>
+
+            <div class="detail-section">
+              <h3>Key responsibilities</h3>
+              <p class="text-secondary" style="white-space:pre-line">${IC_UI.escapeHtml(item.responsibilities || '')}</p>
+            </div>
+
+            <div class="detail-section">
+              <h3>Skills required</h3>
+              <div class="flex flex-wrap gap-2">
+                ${skills.length ? skills.map((s) => `<span class="badge badge-blue">${IC_UI.escapeHtml(s)}</span>`).join('') : '<span class="text-sm text-muted">No specific skills listed.</span>'}
+              </div>
+            </div>
+
+            <div class="detail-section">
+              <h3>Who can apply</h3>
+              <p class="text-secondary" style="white-space:pre-line">${IC_UI.escapeHtml(item.eligibility || 'Open to eligible students and recent graduates.')}</p>
+            </div>
+
+            <div class="detail-section">
+              <h3>Perks &amp; benefits</h3>
+              <div class="flex flex-wrap gap-2">
+                ${perks.length ? perks.map((p) => `<span class="badge badge-green">${IC_UI.escapeHtml(p)}</span>`).join('') : '<span class="text-sm text-muted">Certificate and mentorship details shared during interview.</span>'}
+              </div>
+            </div>
+
+            <div class="detail-section">
+              <h3>About ${IC_UI.escapeHtml(item.companyName || 'the company')}</h3>
+              <p class="text-secondary text-sm">${IC_UI.escapeHtml(item.companyDescription || 'Registered organization on InternConnect.')}</p>
+              ${item.companyWebsite ? `<p class="mt-2 text-sm"><a href="${IC_UI.escapeHtml(item.companyWebsite)}" target="_blank" rel="noopener noreferrer">${IC_UI.escapeHtml(item.companyWebsite)}</a></p>` : ''}
+            </div>
+          </article>
+
+          <aside class="detail-sticky">
+            <div class="card">
+              <div class="text-sm text-muted mb-2">Application deadline</div>
+              <div class="font-semibold mb-4">${IC_UI.escapeHtml(IC_UI.formatDate(item.applicationDeadline))}</div>
+              <div class="flex-col gap-2">
+                <button type="button" class="btn btn-primary w-full" id="apply-now-btn" ${item.alreadyApplied ? 'disabled' : ''}>
+                  ${item.alreadyApplied ? 'Already Applied' : 'Apply Now'}
+                </button>
+                <button type="button" class="btn btn-outline w-full" data-save-btn="${IC_UI.escapeHtml(item.id)}">
+                  ${IC_ICONS.svg(item.saved ? 'bookmarkFilled' : 'bookmark', 14)}
+                  <span>${IC_UI.escapeHtml(item.saved ? IC_I18N.t('action.saved') : IC_I18N.t('action.save'))}</span>
+                </button>
+              </div>
+              <p class="text-xs text-muted mt-3">Monthly application quota is enforced server-side according to your active subscription plan.</p>
+            </div>
+            <div class="card card-compact">
+              <div class="font-semibold text-sm mb-1">Need a better resume?</div>
+              <p class="text-xs text-muted mb-2">Edit your ATS-friendly resume before submitting your application.</p>
+              <a href="resume-builder.html" class="btn btn-secondary btn-sm w-full">Open Resume Builder</a>
+            </div>
+          </aside>
+        `;
+        IC_UI.bindSaveButtons(root);
+        document.getElementById('apply-now-btn')?.addEventListener('click', () => openApplyModal(item));
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
+        root.innerHTML = `<div class="state-box" style="grid-column:1/-1"><h3>Unable to load opportunity</h3><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    async function openApplyModal(item) {
+      if (!IC_API.isAuthenticated()) {
+        IC_UI.toast('Please sign in as a student to apply.', 'info');
+        window.location.href = `auth.html?mode=login&next=${encodeURIComponent(window.location.href)}`;
+        return;
+      }
+      const user = IC_API.getUser();
+      if (user.role !== 'STUDENT') {
+        IC_UI.toast('Only Student accounts can apply for internships.', 'warning');
+        return;
+      }
+
+      const modal = IC_UI.openModal({
+        title: `Apply to ${item.title}`,
+        bodyHtml: `
+          <div id="apply-error"></div>
+          <p class="text-sm text-secondary mb-3">Your student profile and resume will be shared with <strong>${IC_UI.escapeHtml(item.companyName)}</strong>.</p>
+          <form id="apply-form" class="flex-col gap-3">
+            <div class="form-group">
+              <label class="form-label" for="apply-cover">Why should you be hired for this role? <span class="req">*</span></label>
+              <textarea id="apply-cover" class="form-control" required minlength="20" placeholder="Highlight relevant projects, skills, and availability..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="apply-avail">Availability / Start Date Note <span class="req">*</span></label>
+              <input id="apply-avail" class="form-control" required placeholder="e.g. Available immediately for 3 months full-time" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="apply-portfolio">Portfolio / GitHub / Resume URL (optional)</label>
+              <input id="apply-portfolio" type="url" class="form-control" placeholder="https://..." />
+            </div>
+          </form>
+        `,
+        footerHtml: `
+          <button type="button" class="btn btn-secondary btn-sm" id="apply-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="apply-submit">Submit Application</button>
+        `
+      });
+
+      modal.el.querySelector('#apply-cancel').addEventListener('click', modal.close);
+      modal.el.querySelector('#apply-submit').addEventListener('click', async () => {
+        const coverLetter = modal.el.querySelector('#apply-cover').value.trim();
+        const availabilityNote = modal.el.querySelector('#apply-avail').value.trim();
+        const portfolioUrl = modal.el.querySelector('#apply-portfolio').value.trim();
+        const errBox = modal.el.querySelector('#apply-error');
+        if (coverLetter.length < 20 || !availabilityNote) {
+          errBox.innerHTML = `<div class="alert alert-warning mb-3">Please write at least 20 characters in your cover letter and confirm your availability.</div>`;
+          return;
+        }
+        try {
+          await IC_API.post('/applications', {
+            internshipId: item.id,
+            coverLetter,
+            availabilityNote,
+            portfolioUrl: portfolioUrl || null
+          });
+          IC_UI.toast('Application submitted successfully.', 'success');
+          modal.close();
+          loadDetail();
+        } catch (err) {
+          errBox.innerHTML = `<div class="alert alert-danger mb-3">${IC_UI.escapeHtml(err.message)}</div>`;
+        }
+      });
+    }
+
+    loadDetail();
+  </script>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InternConnect — Internships, Fresher Jobs &amp; Student Careers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/tokens.css" />
+  <link rel="stylesheet" href="assets/css/base.css" />
+  <link rel="stylesheet" href="assets/css/components.css" />
+  <link rel="stylesheet" href="assets/css/pages.css" />
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <!-- Hero / Search Band (compact, Internshala-inspired) -->
+    <section class="hero-band">
+      <div class="container hero-grid">
+        <div>
+          <h1 class="hero-title" data-i18n="hero.title">Launch your career with verified internships &amp; fresher jobs</h1>
+          <p class="hero-sub" data-i18n="hero.subtitle">Discover work-from-home, hybrid, and on-site opportunities directly from hiring teams.</p>
+
+          <form class="search-panel" id="home-search-form">
+            <div class="search-mode-tabs" role="tablist" aria-label="Search type">
+              <button type="button" class="chip active" data-search-type="INTERNSHIP" role="tab" aria-selected="true" data-i18n="search.internships">Internships</button>
+              <button type="button" class="chip" data-search-type="JOB" role="tab" aria-selected="false" data-i18n="search.jobs">Fresher Jobs</button>
+              <a href="pages/internships.html?workMode=REMOTE" class="chip">Work from home</a>
+              <a href="pages/internships.html?employmentType=PART_TIME" class="chip">Part-time</a>
+            </div>
+            <div class="search-row">
+              <div class="search-input-wrap">
+                <span id="icon-search-kw"></span>
+                <label class="sr-only" for="home-keyword">Role, company, or skill</label>
+                <input id="home-keyword" class="form-control" type="text" data-i18n-placeholder="search.keywordPlaceholder" placeholder="Search role, company, or skill (e.g. React, Java)" />
+              </div>
+              <div class="search-input-wrap">
+                <span id="icon-search-loc"></span>
+                <label class="sr-only" for="home-location">Location</label>
+                <input id="home-location" class="form-control" type="text" data-i18n-placeholder="search.locationPlaceholder" placeholder="City or Remote" />
+              </div>
+              <button type="submit" class="btn btn-primary" data-i18n="search.button">Search</button>
+            </div>
+          </form>
+
+          <div class="flex flex-wrap items-center gap-2 mt-3 text-xs text-muted">
+            <span>Popular searches:</span>
+            <a href="pages/internships.html?category=Web%20Development" class="chip">Web Development</a>
+            <a href="pages/internships.html?category=Data%20Science" class="chip">Data Science</a>
+            <a href="pages/internships.html?category=UI%2FUX%20Design" class="chip">UI/UX Design</a>
+            <a href="pages/internships.html?category=Marketing" class="chip">Marketing</a>
+            <a href="pages/internships.html?q=Java" class="chip">Java</a>
+          </div>
+        </div>
+
+        <aside class="hero-summary-card" aria-label="Platform highlights">
+          <h4>Start hiring or applying in minutes</h4>
+          <ul class="hero-summary-list" id="hero-highlights">
+            <li><span class="badge badge-blue">Students</span> Build an ATS-ready resume and track every application status.</li>
+            <li><span class="badge badge-green">Recruiters</span> Post internships, screen applicants, and schedule interviews.</li>
+            <li><span class="badge badge-neutral">Community</span> Connect with peers in Public Space with fair posting limits.</li>
+            <li><span class="badge badge-neutral">Security</span> Server-enforced OTP checks, sessions, and verified Razorpay billing.</li>
+          </ul>
+          <div class="flex flex-wrap gap-2 mt-4">
+            <a href="pages/auth.html?mode=register&role=STUDENT" class="btn btn-primary btn-sm">Student Sign Up</a>
+            <a href="pages/auth.html?mode=register&role=RECRUITER" class="btn btn-outline btn-sm">Recruiter Sign Up</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Popular Categories -->
+    <section class="section-band">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section.categories">Popular categories</h2>
+            <p>Browse opportunities across technical, product, business, and creative domains.</p>
+          </div>
+          <a href="pages/internships.html" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
+        </div>
+        <div class="category-grid" id="home-categories"></div>
+      </div>
+    </section>
+
+    <!-- Featured Internships (live from API) -->
+    <section class="section-band">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section.featured">Featured internships</h2>
+            <p>Active, approved opportunities loaded live from InternConnect.</p>
+          </div>
+          <a href="pages/internships.html?sort=stipend_desc" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
+        </div>
+        <div class="listing-grid-3" id="featured-list">
+          <div class="card skeleton" style="height:190px"></div>
+          <div class="card skeleton" style="height:190px"></div>
+          <div class="card skeleton" style="height:190px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recently Posted -->
+    <section class="section-band">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section.recent">Recently posted</h2>
+            <p>Fresh listings published by verified hiring teams.</p>
+          </div>
+          <a href="pages/internships.html?sort=newest" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
+        </div>
+        <div class="listing-grid-3" id="recent-list"></div>
+      </div>
+    </section>
+
+    <!-- Work from Home -->
+    <section class="section-band">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section.remote">Work from home</h2>
+            <p>Flexible remote internships you can complete from anywhere.</p>
+          </div>
+          <a href="pages/internships.html?workMode=REMOTE" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
+        </div>
+        <div class="listing-grid-3" id="remote-list"></div>
+      </div>
+    </section>
+
+    <!-- Part-time -->
+    <section class="section-band">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section.partTime">Part-time opportunities</h2>
+            <p>Balance college coursework with real-world project experience.</p>
+          </div>
+          <a href="pages/internships.html?employmentType=PART_TIME" class="text-sm font-medium" data-i18n="action.viewAll">View all</a>
+        </div>
+        <div class="listing-grid-3" id="parttime-list"></div>
+      </div>
+    </section>
+
+    <!-- Popular Companies -->
+    <section class="section-band">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section.companies">Companies hiring now</h2>
+            <p>Organizations actively recruiting interns and freshers on InternConnect.</p>
+          </div>
+        </div>
+        <div class="company-grid" id="companies-list"></div>
+      </div>
+    </section>
+
+    <!-- Career Resources & Tools -->
+    <section class="section-band">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section.resources">Career resources</h2>
+            <p>Tools to prepare your application and stand out to recruiters.</p>
+          </div>
+        </div>
+        <div class="resource-grid">
+          <div class="card">
+            <div class="category-icon mb-3" id="res-icon-1"></div>
+            <h4>ATS-Friendly Resume Builder</h4>
+            <p class="text-sm text-muted mt-1 mb-3">Create and edit resumes across 3 clean templates with live preview. Optional PDF export with OTP and verified payment (₹50).</p>
+            <a href="pages/resume-builder.html" class="btn btn-outline btn-sm">Open Resume Builder</a>
+          </div>
+          <div class="card">
+            <div class="category-icon mb-3" id="res-icon-2"></div>
+            <h4>Student Community Feed</h4>
+            <p class="text-sm text-muted mt-1 mb-3">Share projects, ask interview questions, and connect with peers inside Public Space.</p>
+            <a href="pages/public-space.html" class="btn btn-outline btn-sm">Explore Public Space</a>
+          </div>
+          <div class="card">
+            <div class="category-icon mb-3" id="res-icon-3"></div>
+            <h4>Transparent Application Plans</h4>
+            <p class="text-sm text-muted mt-1 mb-3">Start on Free (1 application/month) or upgrade via Razorpay to Bronze, Silver, or Gold.</p>
+            <a href="pages/subscriptions.html" class="btn btn-outline btn-sm">Compare Plans</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Student Workflow Guide (replaces fabricated testimonials) -->
+    <section class="section-band">
+      <div class="container">
+        <div class="card" style="background:var(--ic-primary-soft);border-color:var(--ic-primary-border)">
+          <div class="flex items-center justify-between flex-wrap gap-4">
+            <div>
+              <h3>Are you a recruiter looking to hire interns?</h3>
+              <p class="text-sm text-secondary mt-1">Register your company, publish listings for moderation, track applicants, and schedule interviews in one dashboard.</p>
+            </div>
+            <a href="pages/auth.html?mode=register&role=RECRUITER" class="btn btn-primary">Post an Internship</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    IC_UI.init('');
+    document.getElementById('icon-search-kw').innerHTML = IC_ICONS.svg('search', 16);
+    document.getElementById('icon-search-loc').innerHTML = IC_ICONS.svg('mapPin', 16);
+    document.getElementById('res-icon-1').innerHTML = IC_ICONS.svg('fileText', 18);
+    document.getElementById('res-icon-2').innerHTML = IC_ICONS.svg('users', 18);
+    document.getElementById('res-icon-3').innerHTML = IC_ICONS.svg('creditCard', 18);
+
+    // Search mode tabs
+    let searchType = 'INTERNSHIP';
+    document.querySelectorAll('[data-search-type]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        searchType = btn.dataset.searchType;
+        document.querySelectorAll('[data-search-type]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-selected', String(b === btn));
+        });
+      });
+    });
+
+    document.getElementById('home-search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('home-keyword').value.trim();
+      const location = document.getElementById('home-location').value.trim();
+      const sp = new URLSearchParams();
+      sp.set('type', searchType);
+      if (q) sp.set('q', q);
+      if (location) {
+        if (/remote|work from home|wfh/i.test(location)) sp.set('workMode', 'REMOTE');
+        else sp.set('location', location);
+      }
+      window.location.href = `pages/internships.html?${sp.toString()}`;
+    });
+
+    // Popular Categories (navigation links)
+    const categories = [
+      { name: 'Web Development', icon: 'code', desc: 'Frontend, Backend, Full-stack' },
+      { name: 'Data Science', icon: 'barChart', desc: 'ML, Python, Analytics' },
+      { name: 'UI/UX Design', icon: 'palette', desc: 'Figma, Product, Research' },
+      { name: 'Marketing', icon: 'trendingUp', desc: 'SEO, Content, Growth' },
+      { name: 'Mobile Development', icon: 'laptop', desc: 'Android, iOS, Flutter' },
+      { name: 'Business Development', icon: 'briefcase', desc: 'Sales, Operations, Strategy' },
+      { name: 'Content Writing', icon: 'penTool', desc: 'Editorial, Copywriting' },
+      { name: 'Finance', icon: 'rupee', desc: 'Accounting, Research, FinTech' }
+    ];
+    document.getElementById('home-categories').innerHTML = categories.map((c) => `
+      <a class="category-card" href="pages/internships.html?category=${encodeURIComponent(c.name)}">
+        <div class="category-icon">${IC_ICONS.svg(c.icon, 18)}</div>
+        <div>
+          <div class="font-semibold text-sm">${IC_UI.escapeHtml(c.name)}</div>
+          <div class="text-xs text-muted">${IC_UI.escapeHtml(c.desc)}</div>
+        </div>
+      </a>
+    `).join('');
+
+    function renderListInto(elId, items, emptyMsg) {
+      const el = document.getElementById(elId);
+      if (!items || !items.length) {
+        el.innerHTML = `<div class="state-box" style="grid-column:1/-1"><p>${IC_UI.escapeHtml(emptyMsg)}</p></div>`;
+        return;
+      }
+      el.innerHTML = items.map((item) => IC_UI.renderInternshipCard(item, { compact: true })).join('');
+      IC_UI.bindSaveButtons(el);
+    }
+
+    async function loadHomepage() {
+      try {
+        const home = await IC_API.get('/internships/homepage');
+        renderListInto('featured-list', home.featured, 'No featured internships published yet.');
+        renderListInto('recent-list', home.recent, 'No recent internships available.');
+        renderListInto('remote-list', home.remote, 'No work-from-home listings available.');
+        renderListInto('parttime-list', home.partTime, 'No part-time listings available.');
+
+        const companiesEl = document.getElementById('companies-list');
+        if (home.companies && home.companies.length) {
+          companiesEl.innerHTML = home.companies.map((c) => `
+            <a class="company-tile" href="pages/internships.html?q=${encodeURIComponent(c.name)}">
+              <div class="company-logo-box">${IC_UI.escapeHtml(IC_UI.initials(c.name))}</div>
+              <div style="min-width:0">
+                <div class="font-semibold text-sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${IC_UI.escapeHtml(c.name)}</div>
+                <div class="text-xs text-muted">${IC_UI.escapeHtml(c.industry || 'Technology')} &middot; ${c.openListings || 0} open</div>
+              </div>
+            </a>
+          `).join('');
+        } else {
+          companiesEl.innerHTML = `<div class="state-box" style="grid-column:1/-1"><p>Hiring companies will appear here once registered and approved.</p></div>`;
+        }
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') {
+          IC_UI.showOfflineBanner(err.message);
+        }
+        const msg = err.code === 'NETWORK_ERROR'
+          ? 'Live listings require the InternConnect Spring Boot backend on port 8080.'
+          : err.message;
+        renderListInto('featured-list', [], msg);
+        renderListInto('recent-list', [], msg);
+        renderListInto('remote-list', [], msg);
+        renderListInto('parttime-list', [], msg);
+        document.getElementById('companies-list').innerHTML = `<div class="state-box" style="grid-column:1/-1"><p>${IC_UI.escapeHtml(msg)}</p></div>`;
+      }
+    }
+
+    loadHomepage();
+  </script>
+</body>
+</html>

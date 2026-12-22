@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In / Register — InternConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/pages.css" />
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <div class="container auth-wrap">
+      <div>
+        <span class="badge badge-blue mb-3">Role-Based Secure Access</span>
+        <h1>Build your career or hire top student talent</h1>
+        <p class="text-secondary mt-2">One platform with dedicated workspaces for Students, Recruiters, and Administrators.</p>
+        <div class="card mt-6">
+          <h4 class="mb-2">Account Security Policies</h4>
+          <ul class="hero-summary-list">
+            <li>Passwords hashed with BCrypt; JWT access + rotating refresh tokens.</li>
+            <li>Chrome sign-ins require email OTP verification (treated as a risk signal).</li>
+            <li>Mobile sign-ins are permitted between 10:00 AM and 1:00 PM IST (server-enforced).</li>
+            <li>Password recovery is rate-limited to 1 request per 24 hours with expiring OTP/tokens.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="auth-card">
+        <div class="tabs mb-4" role="tablist">
+          <button type="button" class="tab-btn active" data-auth-tab="login">Login</button>
+          <button type="button" class="tab-btn" data-auth-tab="register">Register</button>
+          <button type="button" class="tab-btn" data-auth-tab="forgot">Account Recovery</button>
+        </div>
+
+        <div id="auth-alert"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="flex-col gap-3">
+          <div class="form-group">
+            <label class="form-label" for="login-email">Email address</label>
+            <input id="login-email" type="email" class="form-control" required autocomplete="email" placeholder="you@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="login-password">Password</label>
+            <input id="login-password" type="password" class="form-control" required autocomplete="current-password" placeholder="Enter password" />
+          </div>
+          <div class="form-group hidden" id="login-otp-group">
+            <label class="form-label" for="login-otp">Email OTP (required for Chrome login)</label>
+            <input id="login-otp" type="text" maxlength="6" class="form-control" placeholder="6-digit OTP sent to your email" autocomplete="one-time-code" />
+          </div>
+          <button type="submit" class="btn btn-primary w-full mt-2" id="login-submit-btn">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="flex-col gap-3 hidden">
+          <div class="form-group">
+            <label class="form-label">I am registering as</label>
+            <div class="flex gap-4">
+              <label class="checkbox-label"><input type="radio" name="reg-role" value="STUDENT" checked /> Student</label>
+              <label class="checkbox-label"><input type="radio" name="reg-role" value="RECRUITER" /> Recruiter</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-name">Full name <span class="req">*</span></label>
+            <input id="reg-name" type="text" class="form-control" required minlength="2" placeholder="Your full name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-email">Email address <span class="req">*</span></label>
+            <input id="reg-email" type="email" class="form-control" required placeholder="you@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-phone">Mobile number (optional)</label>
+            <input id="reg-phone" type="tel" class="form-control" placeholder="+91 9876543210" />
+          </div>
+          <div class="form-group hidden" id="reg-company-group">
+            <label class="form-label" for="reg-company">Company name <span class="req">*</span></label>
+            <input id="reg-company" type="text" class="form-control" placeholder="Organization name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-password">Password <span class="req">*</span></label>
+            <input id="reg-password" type="password" class="form-control" required minlength="8" placeholder="At least 8 characters, upper/lower/digit" />
+          </div>
+          <button type="submit" class="btn btn-primary w-full mt-2">Create Account</button>
+        </form>
+
+        <!-- Forgot Password / Recovery -->
+        <div id="forgot-panel" class="flex-col gap-3 hidden">
+          <p class="text-sm text-muted">Enter your registered email or mobile number. To prevent abuse, only 1 recovery request is allowed per 24 hours.</p>
+          <form id="forgot-request-form" class="flex-col gap-3">
+            <div class="form-group">
+              <label class="form-label" for="forgot-identifier">Email or mobile number</label>
+              <input id="forgot-identifier" type="text" class="form-control" required placeholder="you@example.com or +91..." />
+            </div>
+            <button type="submit" class="btn btn-outline w-full">Send Recovery OTP / Token</button>
+          </form>
+          <div class="dropdown-divider"></div>
+          <form id="forgot-reset-form" class="flex-col gap-3">
+            <div class="form-group">
+              <label class="form-label" for="reset-identifier">Registered Email / Mobile</label>
+              <input id="reset-identifier" type="text" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reset-otp">OTP / Reset Code</label>
+              <input id="reset-otp" type="text" class="form-control" required maxlength="6" placeholder="6-digit code" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reset-password">New Password</label>
+              <input id="reset-password" type="password" class="form-control" required minlength="8" />
+            </div>
+            <button type="submit" class="btn btn-primary w-full">Reset Password</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/i18n.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script>
+    IC_UI.init('');
+    const sp = new URLSearchParams(window.location.search);
+    const alertBox = document.getElementById('auth-alert');
+
+    function showAlert(msg, type = 'danger') {
+      alertBox.innerHTML = `<div class="alert alert-${type} mb-3">${IC_UI.escapeHtml(msg)}</div>`;
+    }
+
+    function switchTab(tab) {
+      alertBox.innerHTML = '';
+      document.querySelectorAll('[data-auth-tab]').forEach((b) => b.classList.toggle('active', b.dataset.authTab === tab));
+      document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('forgot-panel').classList.toggle('hidden', tab !== 'forgot');
+    }
+
+    document.querySelectorAll('[data-auth-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.authTab)));
+
+    // Role toggle for recruiter company field
+    document.querySelectorAll('input[name="reg-role"]').forEach((r) => {
+      r.addEventListener('change', () => {
+        const isRec = document.querySelector('input[name="reg-role"]:checked').value === 'RECRUITER';
+        document.getElementById('reg-company-group').classList.toggle('hidden', !isRec);
+        document.getElementById('reg-company').required = isRec;
+      });
+    });
+
+    if (sp.get('mode') === 'register') switchTab('register');
+    if (sp.get('mode') === 'forgot') switchTab('forgot');
+    if (sp.get('role') === 'RECRUITER') {
+      const r = document.querySelector('input[name="reg-role"][value="RECRUITER"]');
+      if (r) { r.checked = true; r.dispatchEvent(new Event('change')); }
+    }
+
+    function redirectAfterLogin(user) {
+      const next = sp.get('next');
+      if (next && next.startsWith(window.location.origin)) {
+        window.location.href = next;
+        return;
+      }
+      if (user.role === 'ADMIN') window.location.href = 'admin.html';
+      else if (user.role === 'RECRUITER') window.location.href = 'recruiter-dashboard.html';
+      else window.location.href = 'student-dashboard.html';
+    }
+
+    let pendingChallengeId = null;
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.innerHTML = '';
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const otp = document.getElementById('login-otp').value.trim();
+      try {
+        const endpoint = pendingChallengeId ? '/auth/login/verify-otp' : '/auth/login';
+        const payload = pendingChallengeId ? { challengeId: pendingChallengeId, otp } : { email, password };
+        const res = await IC_API.post(endpoint, payload);
+        if (res && res.otpRequired) {
+          pendingChallengeId = res.challengeId;
+          document.getElementById('login-otp-group').classList.remove('hidden');
+          document.getElementById('login-submit-btn').textContent = 'Verify OTP & Sign In';
+          showAlert(res.message || 'An OTP has been sent to your email to verify this Chrome login.', 'info');
+          return;
+        }
+        IC_API.setAuth(res);
+        IC_UI.toast('Signed in successfully.', 'success');
+        redirectAfterLogin(res.user);
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
+        showAlert(err.message, 'danger');
+      }
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.innerHTML = '';
+      const role = document.querySelector('input[name="reg-role"]:checked').value;
+      const body = {
+        role,
+        fullName: document.getElementById('reg-name').value.trim(),
+        email: document.getElementById('reg-email').value.trim(),
+        phone: document.getElementById('reg-phone').value.trim() || null,
+        password: document.getElementById('reg-password').value,
+        companyName: role === 'RECRUITER' ? document.getElementById('reg-company').value.trim() : null
+      };
+      try {
+        const res = await IC_API.post('/auth/register', body);
+        if (res && res.accessToken) {
+          IC_API.setAuth(res);
+          IC_UI.toast('Account created! Please verify your email.', 'success');
+          redirectAfterLogin(res.user);
+        } else {
+          showAlert('Account created. Check your email for the verification link before signing in.', 'success');
+          switchTab('login');
+        }
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
+        showAlert(err.message, 'danger');
+      }
+    });
+
+    document.getElementById('forgot-request-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const identifier = document.getElementById('forgot-identifier').value.trim();
+      document.getElementById('reset-identifier').value = identifier;
+      try {
+        await IC_API.post('/auth/recovery/request', { identifier });
+        showAlert('If an eligible account exists, a recovery OTP has been dispatched. Limit: 1 request per 24 hours.', 'info');
+      } catch (err) {
+        showAlert(err.message, 'danger');
+      }
+    });
+
+    document.getElementById('forgot-reset-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await IC_API.post('/auth/recovery/reset', {
+          identifier: document.getElementById('reset-identifier').value.trim(),
+          otp: document.getElementById('reset-otp').value.trim(),
+          newPassword: document.getElementById('reset-password').value
+        });
+        showAlert('Password reset successful. You can now sign in with your new password.', 'success');
+        switchTab('login');
+      } catch (err) {
+        showAlert(err.message, 'danger');
+      }
+    });
+  </script>
+</body>
+</html>

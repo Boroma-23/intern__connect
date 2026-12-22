@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Builder — InternConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/pages.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <div class="page-heading-bar">
+      <div class="container flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 style="font-size:1.45rem">ATS-Friendly Resume Builder</h1>
+          <p class="text-sm text-muted">Create &amp; edit free across 3 clean templates. Paid PDF export (₹50) requires email OTP + verified Razorpay payment.</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="rb-template" class="form-control" style="width:auto;height:34px" aria-label="Resume template">
+            <option value="classic">Classic ATS</option>
+            <option value="modern">Modern Blue</option>
+            <option value="compact">Compact One-Page</option>
+          </select>
+          <button type="button" class="btn btn-outline btn-sm" id="rb-save-btn">Save Resume</button>
+          <button type="button" class="btn btn-primary btn-sm" id="rb-export-btn">Export PDF (₹50)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container resume-layout">
+      <div class="card">
+        <h3 class="mb-3">Resume Content</h3>
+        <form id="rb-form" class="flex-col gap-3">
+          <div class="form-grid-2">
+            <div class="form-group"><label class="form-label">Resume Title</label><input id="r-title" class="form-control" value="My Career Resume" /></div>
+            <div class="form-group"><label class="form-label">Full Name</label><input id="r-name" class="form-control" placeholder="Your Full Name" /></div>
+            <div class="form-group"><label class="form-label">Email</label><input id="r-email" type="email" class="form-control" placeholder="you@example.com" /></div>
+            <div class="form-group"><label class="form-label">Phone</label><input id="r-phone" class="form-control" placeholder="+91 ..." /></div>
+          </div>
+          <div class="form-group"><label class="form-label">Links (GitHub, LinkedIn, Portfolio)</label><input id="r-links" class="form-control" placeholder="github.com/... | linkedin.com/in/..." /></div>
+          <div class="form-group"><label class="form-label">Summary</label><textarea id="r-summary" class="form-control" rows="2"></textarea></div>
+          <div class="form-group"><label class="form-label">Education</label><textarea id="r-edu" class="form-control" placeholder="B.Tech CSE — College Name (2022–2026) | CGPA"></textarea></div>
+          <div class="form-group"><label class="form-label">Skills</label><input id="r-skills" class="form-control" placeholder="Java, Spring Boot, PostgreSQL, HTML, CSS, JavaScript" /></div>
+          <div class="form-group"><label class="form-label">Work Experience</label><textarea id="r-exp" class="form-control"></textarea></div>
+          <div class="form-group"><label class="form-label">Internships</label><textarea id="r-intern" class="form-control"></textarea></div>
+          <div class="form-group"><label class="form-label">Projects</label><textarea id="r-proj" class="form-control"></textarea></div>
+          <div class="form-group"><label class="form-label">Certifications</label><textarea id="r-cert" class="form-control"></textarea></div>
+          <div class="form-group"><label class="form-label">Achievements</label><textarea id="r-ach" class="form-control"></textarea></div>
+          <div class="form-group"><label class="form-label">Languages</label><input id="r-lang" class="form-control" placeholder="English, Hindi" /></div>
+        </form>
+      </div>
+
+      <aside class="resume-preview tpl-classic" id="rb-preview" aria-label="Live resume preview"></aside>
+    </div>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/i18n.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script>
+    IC_UI.init('resume');
+    let savedResumeId = null;
+
+    function getData() {
+      return {
+        title: document.getElementById('r-title').value.trim() || 'My Resume',
+        template: document.getElementById('rb-template').value,
+        sections: {
+          fullName: document.getElementById('r-name').value,
+          email: document.getElementById('r-email').value,
+          phone: document.getElementById('r-phone').value,
+          links: document.getElementById('r-links').value,
+          summary: document.getElementById('r-summary').value,
+          education: document.getElementById('r-edu').value,
+          skills: document.getElementById('r-skills').value,
+          workExperience: document.getElementById('r-exp').value,
+          internships: document.getElementById('r-intern').value,
+          projects: document.getElementById('r-proj').value,
+          certifications: document.getElementById('r-cert').value,
+          achievements: document.getElementById('r-ach').value,
+          languages: document.getElementById('r-lang').value
+        }
+      };
+    }
+
+    function renderPreview() {
+      const d = getData();
+      const s = d.sections;
+      const pv = document.getElementById('rb-preview');
+      pv.className = `resume-preview tpl-${d.template}`;
+      const sec = (title, val) => val && val.trim() ? `<div class="rp-section"><h2>${IC_UI.escapeHtml(title)}</h2><div style="white-space:pre-line">${IC_UI.escapeHtml(val)}</div></div>` : '';
+      pv.innerHTML = `
+        <div class="rp-name">${IC_UI.escapeHtml(s.fullName || 'Your Name')}</div>
+        <div class="rp-contact">${[s.email, s.phone, s.links].filter(Boolean).map(IC_UI.escapeHtml).join(' | ') || 'email@example.com | +91 98765 43210'}</div>
+        ${sec('Summary', s.summary)}
+        ${sec('Education', s.education)}
+        ${sec('Skills', s.skills)}
+        ${sec('Work Experience', s.workExperience)}
+        ${sec('Internships', s.internships)}
+        ${sec('Projects', s.projects)}
+        ${sec('Certifications', s.certifications)}
+        ${sec('Achievements', s.achievements)}
+        ${sec('Languages', s.languages)}
+      `;
+    }
+
+    document.getElementById('rb-form').addEventListener('input', renderPreview);
+    document.getElementById('rb-template').addEventListener('change', renderPreview);
+
+    document.getElementById('rb-save-btn').addEventListener('click', async () => {
+      if (!IC_API.isAuthenticated()) { IC_UI.toast('Sign in to save your resume to your account.', 'warning'); return; }
+      try {
+        const res = await IC_API.post('/resumes', Object.assign({ id: savedResumeId }, getData()));
+        savedResumeId = res.id;
+        IC_UI.toast('Resume saved to PostgreSQL.', 'success');
+      } catch (err) {
+        IC_UI.toast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('rb-export-btn').addEventListener('click', async () => {
+      if (!IC_API.isAuthenticated()) { IC_UI.toast('Sign in first to export a paid PDF resume.', 'warning'); return; }
+      if (!savedResumeId) { IC_UI.toast('Please save your resume first before exporting.', 'info'); return; }
+
+      const modal = IC_UI.openModal({
+        title: 'Export PDF Resume (₹50)',
+        bodyHtml: `
+          <div id="exp-msg"></div>
+          <p class="text-sm text-secondary mb-3">Paid PDF export requires: (1) email OTP verification, and (2) server-verified ₹50 Razorpay payment.</p>
+          <div class="flex gap-2 mb-3 flex-wrap">
+            <button type="button" class="btn btn-outline btn-sm" id="exp-send-otp">1. Send Email OTP</button>
+            <button type="button" class="btn btn-outline btn-sm" id="exp-create-order">2. Create ₹50 Payment Order</button>
+          </div>
+          <div class="form-group mb-3">
+            <label class="form-label">Email OTP</label>
+            <input id="exp-otp" class="form-control" maxlength="6" placeholder="6-digit OTP" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Verified Payment ID</label>
+            <input id="exp-payment-id" class="form-control" placeholder="Populated after Razorpay verification" readonly />
+          </div>
+        `,
+        footerHtml: `<button type="button" class="btn btn-secondary btn-sm" id="exp-cancel">Cancel</button><button type="button" class="btn btn-primary btn-sm" id="exp-download">3. Verify &amp; Download PDF</button>`
+      });
+      const msg = modal.el.querySelector('#exp-msg');
+      modal.el.querySelector('#exp-cancel').addEventListener('click', modal.close);
+      modal.el.querySelector('#exp-send-otp').addEventListener('click', async () => {
+        try {
+          await IC_API.post(`/resumes/${savedResumeId}/export/request-otp`, {});
+          msg.innerHTML = `<div class="alert alert-success mb-3">OTP sent to your registered email.</div>`;
+        } catch (err) { msg.innerHTML = `<div class="alert alert-danger mb-3">${IC_UI.escapeHtml(err.message)}</div>`; }
+      });
+      modal.el.querySelector('#exp-create-order').addEventListener('click', async () => {
+        try {
+          const order = await IC_API.post(`/resumes/${savedResumeId}/export/order`, {});
+          msg.innerHTML = `<div class="alert alert-info mb-3">Order created: <code>${IC_UI.escapeHtml(order.razorpayOrderId)}</code> (₹50). Complete payment via Razorpay Checkout; server verification unlocks the download.</div>`;
+          if (window.Razorpay && order.razorpayKeyId) {
+            new Razorpay({
+              key: order.razorpayKeyId,
+              amount: order.amountPaise,
+              currency: 'INR',
+              order_id: order.razorpayOrderId,
+              name: 'InternConnect',
+              description: 'Resume PDF Export',
+              handler: async (resp) => {
+                await IC_API.post('/payments/verify', resp);
+                modal.el.querySelector('#exp-payment-id').value = order.paymentId;
+                msg.innerHTML = `<div class="alert alert-success mb-3">Payment verified by server! Enter OTP and download PDF.</div>`;
+              }
+            }).open();
+          }
+        } catch (err) { msg.innerHTML = `<div class="alert alert-danger mb-3">${IC_UI.escapeHtml(err.message)}</div>`; }
+      });
+      modal.el.querySelector('#exp-download').addEventListener('click', async () => {
+        const otp = modal.el.querySelector('#exp-otp').value.trim();
+        const paymentId = modal.el.querySelector('#exp-payment-id').value.trim();
+        try {
+          const blob = await IC_API.downloadBlob(`/resumes/${savedResumeId}/export/pdf`, { otp, paymentId: paymentId ? Number(paymentId) : null });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `internconnect-resume-${savedResumeId}.pdf`;
+          a.click();
+          URL.revokeObjectURL(url);
+          IC_UI.toast('Resume PDF downloaded.', 'success');
+          modal.close();
+        } catch (err) { msg.innerHTML = `<div class="alert alert-danger mb-3">${IC_UI.escapeHtml(err.message)}</div>`; }
+      });
+    });
+
+    async function loadExisting() {
+      renderPreview();
+      if (!IC_API.isAuthenticated()) return;
+      try {
+        const list = await IC_API.get('/resumes/my');
+        if (list && list.length) {
+          const r = list[0];
+          savedResumeId = r.id;
+          document.getElementById('r-title').value = r.title || 'My Resume';
+          document.getElementById('rb-template').value = r.template || 'classic';
+          const s = r.sections || {};
+          const map = { fullName: 'r-name', email: 'r-email', phone: 'r-phone', links: 'r-links', summary: 'r-summary', education: 'r-edu', skills: 'r-skills', workExperience: 'r-exp', internships: 'r-intern', projects: 'r-proj', certifications: 'r-cert', achievements: 'r-ach', languages: 'r-lang' };
+          Object.entries(map).forEach(([k, id]) => { if (s[k]) document.getElementById(id).value = s[k]; });
+          renderPreview();
+        }
+      } catch (_) {}
+    }
+
+    loadExisting();
+  </script>
+</body>
+</html>

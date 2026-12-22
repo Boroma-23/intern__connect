@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard — InternConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/pages.css" />
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <div class="page-heading-bar">
+      <div class="container flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 style="font-size:1.45rem">Student Dashboard</h1>
+          <p class="text-sm text-muted" id="sd-subtitle">Track applications, saved opportunities, and profile progress.</p>
+        </div>
+        <div class="flex gap-2">
+          <a href="internships.html" class="btn btn-primary btn-sm">Browse Internships</a>
+          <a href="resume-builder.html" class="btn btn-outline btn-sm">Resume Builder</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container dash-layout">
+      <nav class="dash-nav" aria-label="Dashboard sections">
+        <button type="button" class="dash-nav-btn active" data-panel="overview">Overview</button>
+        <button type="button" class="dash-nav-btn" data-panel="applications">My Applications</button>
+        <button type="button" class="dash-nav-btn" data-panel="saved">Saved Internships</button>
+        <button type="button" class="dash-nav-btn" data-panel="profile">Edit Profile</button>
+      </nav>
+
+      <div id="sd-content">
+        <div class="card skeleton" style="height:260px"></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/i18n.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script>
+    IC_UI.init('');
+    const user = IC_API.getUser();
+    const content = document.getElementById('sd-content');
+    let dashData = null;
+    let activePanel = 'overview';
+
+    document.querySelectorAll('.dash-nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activePanel = btn.dataset.panel;
+        document.querySelectorAll('.dash-nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderPanel();
+      });
+    });
+
+    async function loadDashboard() {
+      if (!IC_API.isAuthenticated()) {
+        content.innerHTML = `<div class="state-box"><h3>Sign in required</h3><p class="mb-3">Sign in with your student account to view live dashboard statistics and applications.</p><a class="btn btn-primary btn-sm" href="auth.html?mode=login">Go to Login</a></div>`;
+        return;
+      }
+      try {
+        dashData = await IC_API.get('/dashboards/student');
+        document.getElementById('sd-subtitle').textContent = `Welcome back, ${user.fullName || user.email}`;
+        renderPanel();
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
+        content.innerHTML = `<div class="state-box"><h3>Could not load dashboard</h3><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    function renderPanel() {
+      if (!dashData) return;
+      if (activePanel === 'overview') renderOverview();
+      else if (activePanel === 'applications') renderApplications();
+      else if (activePanel === 'saved') renderSaved();
+      else if (activePanel === 'profile') renderProfileEditor();
+    }
+
+    function renderOverview() {
+      const s = dashData;
+      const pct = s.profileCompletion || 0;
+      const byStatus = s.applicationsByStatus || {};
+      const sub = s.subscription || { planName: 'Free', usedThisMonth: 0, monthlyLimit: 1 };
+      const limitLabel = sub.monthlyLimit === null || sub.monthlyLimit < 0 ? 'Unlimited' : sub.monthlyLimit;
+
+      content.innerHTML = `
+        <div class="stats-grid mb-4">
+          <div class="stat-card">
+            <span class="stat-label">Profile Completion</span>
+            <span class="stat-value">${pct}%</span>
+            <div class="progress-bar mt-1"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Total Applications</span>
+            <span class="stat-value">${s.totalApplications ?? 0}</span>
+            <span class="stat-sub">Shortlisted: ${byStatus.SHORTLISTED || 0} &middot; Interview: ${byStatus.INTERVIEW || 0}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Saved Internships</span>
+            <span class="stat-value">${s.savedCount ?? 0}</span>
+            <span class="stat-sub">Bookmarked roles</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Plan Usage (${IC_UI.escapeHtml(sub.planName)})</span>
+            <span class="stat-value">${sub.usedThisMonth ?? 0} / ${limitLabel}</span>
+            <a href="subscriptions.html" class="text-xs">Manage plan</a>
+          </div>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card-header">
+            <h4>Applications by Status</h4>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${['APPLIED','UNDER_REVIEW','SHORTLISTED','INTERVIEW','SELECTED','REJECTED','WITHDRAWN']
+              .map((st) => `<span class="badge ${IC_UI.statusBadgeClass(st)}">${IC_UI.prettyEnum(st)}: ${byStatus[st] || 0}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card-header">
+            <h4>Recommended Opportunities</h4>
+            <a href="internships.html" class="text-sm">View all</a>
+          </div>
+          ${(s.recommended && s.recommended.length)
+            ? `<div class="listing-grid-3" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${s.recommended.map((i) => IC_UI.renderInternshipCard(i, { compact: true })).join('')}</div>`
+            : `<p class="text-sm text-muted">Complete your skills in Edit Profile to receive matching recommendations.</p>`}
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h4>Recent Notifications</h4>
+            <a href="notifications.html" class="text-sm">See all</a>
+          </div>
+          ${(s.recentNotifications && s.recentNotifications.length)
+            ? `<ul class="hero-summary-list">${s.recentNotifications.map((n) => `<li><span class="badge ${n.read ? 'badge-neutral' : 'badge-blue'}">${IC_UI.prettyEnum(n.type || 'INFO')}</span><span>${IC_UI.escapeHtml(n.title)} — ${IC_UI.escapeHtml(n.message)}</span></li>`).join('')}</ul>`
+            : `<p class="text-sm text-muted">No recent notifications yet.</p>`}
+        </div>
+      `;
+      IC_UI.bindSaveButtons(content);
+    }
+
+    async function renderApplications() {
+      content.innerHTML = `<div class="card skeleton" style="height:200px"></div>`;
+      try {
+        const res = await IC_API.get('/applications/my', { size: 50 });
+        const items = res.content || res || [];
+        if (!items.length) {
+          content.innerHTML = `<div class="state-box"><h3>No applications yet</h3><p class="mb-3">Start applying to internships matching your skills.</p><a class="btn btn-primary btn-sm" href="internships.html">Explore Internships</a></div>`;
+          return;
+        }
+        content.innerHTML = `
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Opportunity</th><th>Company</th><th>Applied On</th><th>Status</th><th>Interview</th><th>Action</th></tr></thead>
+              <tbody>
+                ${items.map((a) => `
+                  <tr>
+                    <td><a href="internship-detail.html?id=${encodeURIComponent(a.internshipId)}" class="font-medium">${IC_UI.escapeHtml(a.internshipTitle)}</a></td>
+                    <td>${IC_UI.escapeHtml(a.companyName || '')}</td>
+                    <td>${IC_UI.escapeHtml(IC_UI.formatDate(a.appliedAt))}</td>
+                    <td><span class="badge ${IC_UI.statusBadgeClass(a.status)}">${IC_UI.prettyEnum(a.status)}</span></td>
+                    <td class="text-xs text-muted">${a.interviewAt ? IC_UI.escapeHtml(IC_UI.formatDate(a.interviewAt)) : '—'}</td>
+                    <td>${['APPLIED','UNDER_REVIEW','SHORTLISTED'].includes(a.status)
+                      ? `<button type="button" class="btn btn-secondary btn-sm" data-withdraw="${a.id}">Withdraw</button>` : '—'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        content.querySelectorAll('[data-withdraw]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await IC_API.patch(`/applications/${btn.dataset.withdraw}/withdraw`, {});
+              IC_UI.toast('Application withdrawn.', 'info');
+              loadDashboard();
+            } catch (err) {
+              IC_UI.toast(err.message, 'error');
+            }
+          });
+        });
+      } catch (err) {
+        content.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    async function renderSaved() {
+      content.innerHTML = `<div class="card skeleton" style="height:200px"></div>`;
+      try {
+        const res = await IC_API.get('/saved-internships');
+        const items = res.content || res || [];
+        if (!items.length) {
+          content.innerHTML = `<div class="state-box"><h3>No saved internships</h3><p>Bookmark listings while browsing to compare them later.</p></div>`;
+          return;
+        }
+        content.innerHTML = `<div class="flex-col gap-3">${items.map((i) => IC_UI.renderInternshipCard(Object.assign({}, i, { saved: true }))).join('')}</div>`;
+        IC_UI.bindSaveButtons(content);
+      } catch (err) {
+        content.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    async function renderProfileEditor() {
+      content.innerHTML = `<div class="card skeleton" style="height:300px"></div>`;
+      try {
+        const p = await IC_API.get('/students/profile');
+        content.innerHTML = `
+          <div class="card">
+            <div class="card-header">
+              <h3>Student Profile</h3>
+              <span class="badge badge-blue">Completion: ${p.profileCompletion ?? 0}%</span>
+            </div>
+            <form id="sp-form" class="flex-col gap-3">
+              <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Full Name</label><input id="sp-name" class="form-control" value="${IC_UI.escapeHtml(p.fullName || '')}" required /></div>
+                <div class="form-group"><label class="form-label">Phone</label><input id="sp-phone" class="form-control" value="${IC_UI.escapeHtml(p.phone || '')}" /></div>
+                <div class="form-group"><label class="form-label">College / University</label><input id="sp-college" class="form-control" value="${IC_UI.escapeHtml(p.college || '')}" /></div>
+                <div class="form-group"><label class="form-label">Degree &amp; Branch</label><input id="sp-degree" class="form-control" value="${IC_UI.escapeHtml(p.degree || '')}" /></div>
+                <div class="form-group"><label class="form-label">Graduation Year</label><input id="sp-grad" type="number" min="2020" max="2035" class="form-control" value="${IC_UI.escapeHtml(p.graduationYear || '')}" /></div>
+                <div class="form-group"><label class="form-label">Location / City</label><input id="sp-loc" class="form-control" value="${IC_UI.escapeHtml(p.location || '')}" /></div>
+              </div>
+              <div class="form-group"><label class="form-label">Skills (comma-separated)</label><input id="sp-skills" class="form-control" value="${IC_UI.escapeHtml(p.skills || '')}" placeholder="Java, Spring Boot, SQL, React" /></div>
+              <div class="form-group"><label class="form-label">Bio / Education Summary</label><textarea id="sp-bio" class="form-control">${IC_UI.escapeHtml(p.bio || '')}</textarea></div>
+              <div class="form-group"><label class="form-label">Projects</label><textarea id="sp-projects" class="form-control">${IC_UI.escapeHtml(p.projects || '')}</textarea></div>
+              <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Certifications</label><textarea id="sp-certs" class="form-control">${IC_UI.escapeHtml(p.certifications || '')}</textarea></div>
+                <div class="form-group"><label class="form-label">Achievements</label><textarea id="sp-ach" class="form-control">${IC_UI.escapeHtml(p.achievements || '')}</textarea></div>
+              </div>
+              <div class="form-group"><label class="form-label">Work Experience</label><textarea id="sp-exp" class="form-control">${IC_UI.escapeHtml(p.workExperience || '')}</textarea></div>
+              <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Portfolio / GitHub URL</label><input id="sp-port" type="url" class="form-control" value="${IC_UI.escapeHtml(p.portfolioUrl || '')}" /></div>
+                <div class="form-group"><label class="form-label">Resume URL</label><input id="sp-resume" type="url" class="form-control" value="${IC_UI.escapeHtml(p.resumeUrl || '')}" /></div>
+              </div>
+              <div class="flex gap-2 mt-2">
+                <button type="submit" class="btn btn-primary">Save Profile</button>
+              </div>
+            </form>
+          </div>
+        `;
+        document.getElementById('sp-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await IC_API.put('/students/profile', {
+              fullName: document.getElementById('sp-name').value.trim(),
+              phone: document.getElementById('sp-phone').value.trim(),
+              college: document.getElementById('sp-college').value.trim(),
+              degree: document.getElementById('sp-degree').value.trim(),
+              graduationYear: document.getElementById('sp-grad').value ? Number(document.getElementById('sp-grad').value) : null,
+              location: document.getElementById('sp-loc').value.trim(),
+              skills: document.getElementById('sp-skills').value.trim(),
+              bio: document.getElementById('sp-bio').value.trim(),
+              projects: document.getElementById('sp-projects').value.trim(),
+              certifications: document.getElementById('sp-certs').value.trim(),
+              achievements: document.getElementById('sp-ach').value.trim(),
+              workExperience: document.getElementById('sp-exp').value.trim(),
+              portfolioUrl: document.getElementById('sp-port').value.trim() || null,
+              resumeUrl: document.getElementById('sp-resume').value.trim() || null
+            });
+            IC_UI.toast('Profile updated successfully.', 'success');
+            loadDashboard();
+          } catch (err) {
+            IC_UI.toast(err.message, 'error');
+          }
+        });
+      } catch (err) {
+        content.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

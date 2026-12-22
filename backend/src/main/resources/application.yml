@@ -1,0 +1,89 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: internconnect-backend
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:internconnect}
+    username: ${DB_USERNAME:internconnect}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:false}
+          starttls:
+            enable: ${SMTP_STARTTLS:false}
+  servlet:
+    multipart:
+      max-file-size: ${UPLOAD_MAX_SIZE:10MB}
+      max-request-size: ${UPLOAD_MAX_SIZE:10MB}
+
+management:
+  health:
+    mail:
+      enabled: ${MAIL_ENABLED:false}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5500,http://127.0.0.1:5500,http://localhost:8080}
+  jwt:
+    # REQUIRED: Supply a strong >= 32-byte secret via JWT_SECRET environment variable
+    secret: ${JWT_SECRET:}
+    access-ttl-minutes: ${JWT_ACCESS_TTL_MINUTES:30}
+    refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:14}
+  security:
+    otp-ttl-minutes: ${OTP_TTL_MINUTES:10}
+    otp-resend-cooldown-seconds: ${OTP_RESEND_COOLDOWN_SECONDS:60}
+    otp-max-attempts: ${OTP_MAX_ATTEMPTS:5}
+    recovery-cooldown-hours: ${RECOVERY_COOLDOWN_HOURS:24}
+    chrome-otp-enabled: ${CHROME_OTP_ENABLED:true}
+    mobile-window-enforced: ${MOBILE_WINDOW_ENFORCED:true}
+    mobile-window-zone: Asia/Kolkata
+    mobile-window-start-hour: 10
+    mobile-window-end-hour: 13
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+    resume-export-price-paise: ${RESUME_EXPORT_PRICE_PAISE:5000}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@internconnect.local}
+  storage:
+    upload-dir: ${UPLOAD_DIR:./uploads}
+  public-space:
+    # Overridden at runtime by app_settings table rows when present
+    tier0-max-connections: 0
+    tier0-daily-limit: 0
+    tier1-max-connections: 2
+    tier1-daily-limit: 1
+    tier2-max-connections: 10
+    tier2-daily-limit: 2
+    tier3-daily-limit: -1
+    default-visibility: PUBLIC

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account Security &amp; Sessions — InternConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/tokens.css" />
+  <link rel="stylesheet" href="../assets/css/base.css" />
+  <link rel="stylesheet" href="../assets/css/components.css" />
+  <link rel="stylesheet" href="../assets/css/pages.css" />
+</head>
+<body>
+  <div id="ic-header"></div>
+
+  <main>
+    <div class="page-heading-bar">
+      <div class="container flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 style="font-size:1.45rem">Account Security &amp; Language</h1>
+          <p class="text-sm text-muted">Review login history, trusted devices, active sessions, and OTP-protected preferences.</p>
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" id="logout-others-btn">Logout Other Devices</button>
+      </div>
+    </div>
+
+    <div class="container" style="padding:24px 20px" id="sec-root">
+      <div class="card skeleton" style="height:240px"></div>
+    </div>
+  </main>
+
+  <div id="ic-footer"></div>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/i18n.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script>
+    IC_UI.init('');
+    const root = document.getElementById('sec-root');
+
+    document.getElementById('logout-others-btn').addEventListener('click', async () => {
+      if (!IC_API.isAuthenticated()) return;
+      try {
+        await IC_API.post('/security/sessions/logout-others', {});
+        IC_UI.toast('All other active sessions have been revoked.', 'success');
+        loadSecurity();
+      } catch (err) { IC_UI.toast(err.message, 'error'); }
+    });
+
+    async function loadSecurity() {
+      if (!IC_API.isAuthenticated()) {
+        root.innerHTML = `<div class="state-box"><h3>Sign in required</h3><p class="mb-3">Sign in to inspect your active sessions, trusted devices, and login history.</p><a href="auth.html?mode=login" class="btn btn-primary btn-sm">Sign In</a></div>`;
+        return;
+      }
+      try {
+        const [history, sessions, devices] = await Promise.all([
+          IC_API.get('/security/login-history'),
+          IC_API.get('/security/sessions'),
+          IC_API.get('/security/trusted-devices')
+        ]);
+
+        root.innerHTML = `
+          <div class="alert alert-info mb-4">
+            Mobile logins are enforced server-side between <strong>10:00 AM and 1:00 PM IST</strong> (<code>Asia/Kolkata</code>). Chrome logins trigger email OTP verification as a risk signal. Switching to French requires email OTP verification.
+          </div>
+
+          <div class="card mb-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3>Email Verification</h3>
+                <p class="text-sm text-muted">Verify your registered email address to strengthen account recovery and security.</p>
+              </div>
+              <span class="badge ${IC_API.getUser()?.emailVerified ? 'badge-green' : 'badge-yellow'}">${IC_API.getUser()?.emailVerified ? 'Verified' : 'Not verified'}</span>
+            </div>
+            ${IC_API.getUser()?.emailVerified ? '<p class="text-sm mt-2">Your email address is verified.</p>' : `
+              <div class="flex items-center gap-2 flex-wrap mt-3">
+                <button type="button" class="btn btn-primary btn-sm" id="email-otp-request">Send verification code</button>
+                <input id="email-otp-code" class="form-control" style="max-width:180px" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" />
+                <button type="button" class="btn btn-outline btn-sm" id="email-otp-verify">Verify email</button>
+              </div>`}
+          </div>
+
+          <div class="card mb-4">
+            <h3 class="mb-3">Active Sessions</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Device</th><th>IP Address</th><th>Browser / OS</th><th>Last Seen</th><th>Status</th></tr></thead>
+                <tbody>
+                  ${(sessions || []).map((s) => `
+                    <tr>
+                      <td>${IC_UI.escapeHtml(s.deviceType || 'Desktop')}</td>
+                      <td>${IC_UI.escapeHtml(s.ipAddress || '—')}</td>
+                      <td class="text-xs">${IC_UI.escapeHtml(s.userAgent || '—')}</td>
+                      <td>${IC_UI.escapeHtml(IC_UI.formatDate(s.lastSeenAt || s.createdAt))}</td>
+                      <td><span class="badge ${s.revoked ? 'badge-red' : 'badge-green'}">${s.revoked ? 'Revoked' : 'Active'}</span></td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="5" class="text-muted">No sessions recorded.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card mb-4">
+            <h3 class="mb-3">Trusted Devices</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Device Label</th><th>Fingerprint</th><th>Last Used</th><th>Action</th></tr></thead>
+                <tbody>
+                  ${(devices || []).map((d) => `
+                    <tr>
+                      <td>${IC_UI.escapeHtml(d.deviceName || 'Device')}</td>
+                      <td class="text-xs"><code>${IC_UI.escapeHtml((d.deviceFingerprint || '').slice(0, 14))}...</code></td>
+                      <td>${IC_UI.escapeHtml(IC_UI.formatDate(d.lastUsedAt))}</td>
+                      <td><button class="btn btn-secondary btn-sm" data-revoke-dev="${d.id}">Revoke</button></td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="4" class="text-muted">No trusted devices saved yet.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="mb-3">Login History</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Timestamp</th><th>IP</th><th>Device</th><th>Browser</th><th>Outcome</th><th>Note</th></tr></thead>
+                <tbody>
+                  ${(history || []).map((h) => `
+                    <tr>
+                      <td>${IC_UI.escapeHtml(IC_UI.formatDate(h.createdAt))}</td>
+                      <td>${IC_UI.escapeHtml(h.ipAddress || '—')}</td>
+                      <td>${IC_UI.escapeHtml(h.deviceType || '—')}</td>
+                      <td>${IC_UI.escapeHtml(h.browser || '—')}</td>
+                      <td><span class="badge ${h.success ? 'badge-green' : 'badge-red'}">${h.success ? 'Success' : 'Blocked/Failed'}</span></td>
+                      <td class="text-xs text-muted">${IC_UI.escapeHtml(h.reason || (h.suspicious ? 'Flagged suspicious' : '—'))}</td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="6" class="text-muted">No login events recorded yet.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        document.getElementById('email-otp-request')?.addEventListener('click', async () => {
+          try {
+            await IC_API.post('/security/email-verification/request-otp', {});
+            IC_UI.toast('Verification code sent to your registered email.', 'success');
+          } catch (err) { IC_UI.toast(err.message, 'error'); }
+        });
+        document.getElementById('email-otp-verify')?.addEventListener('click', async () => {
+          const otp = document.getElementById('email-otp-code')?.value.trim();
+          if (!otp || !/^\\d{6}$/.test(otp)) { IC_UI.toast('Enter the 6-digit verification code.', 'warning'); return; }
+          try {
+            await IC_API.post('/security/email-verification/verify', { otp });
+            const user = IC_API.getUser();
+            if (user) { user.emailVerified = true; IC_API.setAuth({ user }); }
+            IC_UI.toast('Email address verified.', 'success');
+            loadSecurity();
+          } catch (err) { IC_UI.toast(err.message, 'error'); }
+        });
+        root.querySelectorAll('[data-revoke-dev]').forEach((b) => b.addEventListener('click', async () => {
+          await IC_API.del(`/security/trusted-devices/${b.dataset.revokeDev}`);
+          IC_UI.toast('Device removed from trusted list.', 'info');
+          loadSecurity();
+        }));
+      } catch (err) {
+        if (err.code === 'NETWORK_ERROR') IC_UI.showOfflineBanner(err.message);
+        root.innerHTML = `<div class="state-box"><p>${IC_UI.escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    loadSecurity();
+  </script>
+</body>
+</html>

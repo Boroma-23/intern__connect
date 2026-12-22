@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: internconnect-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-internconnect}
+      POSTGRES_USER: ${DB_USERNAME:-internconnect}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env before running docker compose}
+    ports:
+      - "5432:5432"
+    volumes:
+      - internconnect_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-internconnect} -d ${DB_NAME:-internconnect}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: internconnect-mailpit
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+
+volumes:
+  internconnect_pgdata:
