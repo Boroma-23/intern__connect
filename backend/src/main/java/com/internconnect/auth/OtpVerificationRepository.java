@@ -20,4 +20,8 @@ public interface OtpVerificationRepository extends JpaRepository<OtpVerification
     Optional<OtpVerification> findLatestLocked(@Param("target") String target, @Param("purpose") String purpose);
 
     long countByTargetAndPurposeAndCreatedAtAfter(String target, String purpose, Instant after);
+    long countByUserIdAndCreatedAtAfter(Long userId, Instant after);
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update OtpVerification o set o.used = true, o.invalidatedAt = :now where o.target = :target and o.purpose = :purpose and o.used = false")
+    int invalidateActive(@Param("target") String target, @Param("purpose") String purpose, @Param("now") Instant now);
 }

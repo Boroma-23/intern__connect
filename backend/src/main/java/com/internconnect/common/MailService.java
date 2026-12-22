@@ -1,39 +1,31 @@
 package com.internconnect.common;
 
-import com.internconnect.config.AppProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import com.internconnect.email.EmailService;
+import com.internconnect.email.EmailTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
+
+/**
+ * Asynchronous, fire-and-forget facade for non-critical notification emails.
+ * Flows that must not report success unless the email was accepted (OTP) call EmailService directly.
+ */
 @Service
 public class MailService {
-    private static final Logger log = LoggerFactory.getLogger(MailService.class);
-    private final JavaMailSender mailSender;
-    private final AppProperties props;
+    private final EmailService emailService;
 
-    public MailService(JavaMailSender mailSender, AppProperties props) {
-        this.mailSender = mailSender;
-        this.props = props;
+    public MailService(EmailService emailService) {
+        this.emailService = emailService;
     }
 
     @Async
     public void sendEmail(String to, String subject, String body) {
-        if (!props.getMail().isEnabled()) {
-            log.info("[MAIL-DISABLED] to={} subject=\"{}\" body=\"{}\"", to, subject, body);
-            return;
-        }
-        try {
-            SimpleMailMessage msg = new SimpleMailMessage();
-            msg.setFrom(props.getMail().getFrom());
-            msg.setTo(to);
-            msg.setSubject(subject);
-            msg.setText(body);
-            mailSender.send(msg);
-        } catch (Exception ex) {
-            log.error("Failed to send email to {} subject={}", to, subject, ex);
-        }
+        emailService.send(EmailTemplate.GENERIC, to, subject, Map.of("title", subject, "message", body == null ? "" : body));
+    }
+
+    @Async
+    public void sendTemplate(EmailTemplate template, String to, Map<String, String> vars) {
+        emailService.send(template, to, null, vars);
     }
 }
